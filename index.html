@@ -325,7 +325,7 @@ const CONFIG={
   messagingSenderId:"119667358223",
   appId:"1:119667358223:web:d0033092f61512635f817a"
  },
- adminPass:"admin123",
+ adminEmail:"tain3028@gmail.com",
  domain:"kiniemhocsinh.io.vn",
  tracks:[{n:"Kỷ niệm 1",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"},{n:"Kỷ niệm 2",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3"},{n:"Kỷ niệm 3",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3"}]
 };
@@ -365,7 +365,7 @@ const COLS=["schools","classes","members","photos","videos","notes","settings"];
 const pic=(n,w=400,h=500)=>`https://picsum.photos/seed/ky${n}/${w}/${h}`;
 
 /* ============ DATA LAYER ============ */
-let S={},fs=null,fdb=null;
+let S={},fs=null,fdb=null,AU=null,fauth=null,adminUser=null;
 const seed=()=>({
  schools:[{id:"s1",name:"THPT Nguyễn Đình Chiểu",slug:"thpt-nguyen-dinh-chieu",cover:pic(1,600,300)},{id:"s2",name:"THPT Sa Đéc",slug:"thpt-sa-dec",cover:pic(2,600,300)}],
  classes:[{id:"c1",schoolId:"s1",name:"12A1",year:"2023–2026",note:"Lớp mình mãi bên nhau 💛",code:"62826",passHash:"",pass:"lop123",music:"",cover:pic(3,600,300)},{id:"c2",schoolId:"s1",name:"12A2",year:"2023–2026",note:"Tuổi trẻ rực rỡ",code:"11223",pass:"lop123",music:""}],
@@ -375,16 +375,32 @@ const seed=()=>({
  notes:[{id:"n1",classId:"c1",author:"Cô chủ nhiệm",text:"Chúc các em luôn vững bước!",ts:Date.now()-864e5}],
  settings:[{id:"cfg",limit:1,resets:[]}]});
 const db={async load(){
-  if(FB){try{const A=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"),F=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-   fs=F;fdb=F.getFirestore(A.initializeApp(CONFIG.firebaseConfig));
+  if(FB){try{const [A,F,Auth]=await Promise.all([
+    import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js")
+   ]);
+   const fapp=A.initializeApp(CONFIG.firebaseConfig);
+   fs=F;fdb=F.getFirestore(fapp);
+   AU=Auth;fauth=Auth.getAuth(fapp);
+   await new Promise(resolve=>{
+     let settled=false;
+     AU.onAuthStateChanged(fauth,user=>{
+       adminUser=user||null;
+       if(!settled){settled=true;resolve()}
+       else if(location.hash.startsWith("#/admin"))window.route?.();
+     });
+   });
    for(const c of COLS){const q=await F.getDocs(F.collection(fdb,c));S[c]=q.docs.map(d=>({id:d.id,...d.data()}))}
-   if(!S.settings.length)await db.set("settings",{id:"cfg",limit:1,resets:[]});return}catch(e){console.warn("Firebase lỗi → Demo",e)}}
+   if(!S.settings.length)await db.set("settings",{id:"cfg",limit:1,resets:[]});return}catch(e){console.warn("Firebase lỗi → Demo",e);fs=null;fdb=null;AU=null;fauth=null;adminUser=null}}
   const l=localStorage.getItem("ky_demo");S=l?JSON.parse(l):seed();COLS.forEach(c=>S[c]??=[]);save()},
  async set(c,o){const copy=JSON.parse(JSON.stringify(o));if(fdb){try{await fs.setDoc(fs.doc(fdb,c,o.id),copy)}catch(e){throw new Error(e?.code==="permission-denied"?"Lỗi Firestore: Chưa mở quyền ghi (Security Rules).":("Lỗi lưu dữ liệu: "+(e?.message||e)))}}const i=S[c].findIndex(x=>x.id===o.id);i<0?S[c].push(copy):S[c][i]=copy;save()},
  async del(c,id){if(fdb){try{await fs.deleteDoc(fs.doc(fdb,c,id))}catch(e){throw new Error(e?.code==="permission-denied"?"Lỗi Firestore: Chưa mở quyền xóa (Security Rules).":("Lỗi xóa dữ liệu: "+(e?.message||e)))}}S[c]=S[c].filter(x=>x.id!==id);save()}};
 const save=()=>{if(!fdb)localStorage.setItem("ky_demo",JSON.stringify(S))};
 const cfg=()=>S.settings.find(s=>s.id==="cfg")||{limit:1,resets:[]};
-const by=(c,k,v)=>S[c].filter(x=>x[k]===v);
+const isActive=x=>!x?.trashed;
+const byAll=(c,k,v)=>S[c].filter(x=>x[k]===v);
+const by=(c,k,v)=>S[c].filter(x=>!x.trashed&&x[k]===v);
 const get=(c,id)=>S[c].find(x=>x.id===id);
 
 /* ============ ẢNH ============ */
@@ -502,8 +518,11 @@ const first=()=>{if(!started){started=true;au.volume=.35;au.play().catch(()=>{st
 const fp=await sha([navigator.userAgent,screen.width,screen.height,navigator.language,new Date().getTimezoneOffset()].join("|"));
 let ip="";try{ip=(await (await fetch("https://api.ipify.org?format=json")).json()).ip}catch{}
 const devId=(()=>{let d=localStorage.getItem("ky_dev");if(!d)localStorage.setItem("ky_dev",d=uid()+uid());return d})();
-const myClassCount=()=>{const c=cfg();if((c.resets||[]).includes(fp))return 0;return S.classes.filter(x=>x.devId===devId||x.fp===fp||(ip&&x.ip===ip)).length};
-const isAdmin=()=>sessionStorage.getItem("ky_admin")==="1";
+const myClassCount=()=>{const c=cfg();if((c.resets||[]).includes(fp))return 0;return S.classes.filter(x=>isActive(x)&&(x.devId===devId||x.fp===fp||(ip&&x.ip===ip))).length};
+const isAdmin=()=>{
+  if(fdb)return!!(adminUser&&adminUser.emailVerified&&adminUser.email?.toLowerCase()===CONFIG.adminEmail.toLowerCase());
+  return sessionStorage.getItem("ky_admin")==="1";
+};
 const store=(k,v)=>{try{return v===undefined?JSON.parse(localStorage.getItem(k)||"null"):localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
 const sStore=(k,v)=>{try{return v===undefined?sessionStorage.getItem(k):sessionStorage.setItem(k,String(v))}catch{return null}};
 const CLASS_AUTH_TTL=12*60*60*1000;
@@ -542,14 +561,29 @@ const inClass=cid=>{
 };
 
 async function purgeClass(cid){
-  for(const k of["members","photos","videos","notes"]){
-    for(const x of by(k,"classId",cid))await db.del(k,x.id);
+  const c=get("classes",cid);
+  if(!isAdmin()){
+    if(c){
+      c.trashed=true;
+      c.trashedAt=Date.now();
+      c.trashedBy="Biểu quyết lớp ≥ 60%";
+      c.deleteReq=null;
+      await db.set("classes",c);
+    }
+    clearClassAuth(cid);
+    try{localStorage.removeItem("me_"+cid)}catch{}
+    try{sessionStorage.removeItem("mod_"+cid)}catch{}
+    return;
   }
-  await db.del("classes",cid);
+  for(const k of["members","photos","videos","notes"]){
+    for(const x of byAll(k,"classId",cid))await db.del(k,x.id);
+  }
+  if(c)await db.del("classes",cid);
   clearClassAuth(cid);
   try{localStorage.removeItem("me_"+cid)}catch{}
   try{sessionStorage.removeItem("mod_"+cid)}catch{}
 }
+window.purgeClass=purgeClass;
 function calcDeleteVote(c){
   const ms=by("members","classId",c?.id);
   const validIds=new Set(ms.map(m=>m.id));
@@ -696,7 +730,14 @@ function confirmDel(name,fn){
     if(val.length&&k<val.length){cfEl.classList.remove("is-shake");void cfEl.offsetWidth;cfEl.classList.add("is-shake")}
     const ok=val===name;$("#cfb").disabled=!ok;$("#cfb").classList.toggle("opacity-40",!ok);
   };
-  $("#cfb").onclick=async()=>{await fn();closeSheet();toast("Đã xóa")}
+  const cfb=$("#cfb");
+  cfb.onclick=async()=>{
+    if(cfb.disabled)return;
+    const prev=cfb.innerHTML;cfb.disabled=true;cfb.textContent="Đang xử lý...";
+    try{const res=await fn();closeSheet();if(res!==false)toast("Đã xóa")}
+    catch(e){toastErr(e?.message||"Không thể xóa.")}
+    finally{if(cfb.isConnected){cfb.disabled=false;cfb.innerHTML=prev}}
+  };
 }
 
 /* ============ ĐỊNH TUYẾN ============ */
@@ -707,7 +748,7 @@ const head=(t,sub="")=>`<h1 class="hand text-4xl md:text-5xl mb-1"><span class="
 async function route(){
   const h=location.hash.replace(/^#\/?/,"").split("/");window.scrollTo(0,0);const A=$("#app");
   if(h[0]==="s")A.innerHTML=schoolPage(h[1]);
-  else if(h[0]==="c"){A.innerHTML=classPage(h[1]);bindClass(h[1]);const c=get("classes",h[1]);if(c?.music)setTrack(0,c.music)}
+  else if(h[0]==="c"){A.innerHTML=classPage(h[1]);const c=get("classes",h[1]);if(c&&!c.trashed){bindClass(h[1]);if(c.music)setTrack(0,c.music)}}
   else if(h[0]==="m")A.innerHTML=memberPage(h[1]);
   else if(h[0]==="admin"){A.innerHTML=adminPage();if(isAdmin())initStorageBar()}
   else{A.innerHTML=homePage();countUp();initFan()}
@@ -717,7 +758,7 @@ addEventListener("hashchange",()=>window.route());
 /* ============ TRANG CHỦ ============ */
 function homePage(){
   // #369 – fan ảnh, dùng ảnh thực từ DB
-  const fanImgs=S.photos.slice(0,6).map((p,i)=>`<img class="kyfan-p" src="${esc(opt(p.url,300))}" style="--fi:${i}" alt="">`).join("");
+  const fanImgs=S.photos.filter(p=>isActive(p)&&!get("classes",p.classId)?.trashed).slice(0,6).map((p,i)=>`<img class="kyfan-p" src="${esc(opt(p.url,300))}" style="--fi:${i}" alt="">`).join("");
   return`<header class="text-center py-4">
   <div class="fan mb-4" id="kyfan">${fanImgs}</div>
   ${head("Kỷ niệm học sinh","Nơi lưu giữ thanh xuân của từng trường, từng lớp, từng người.")}
@@ -766,8 +807,8 @@ function searchBind(w){
     const raw=inpEl.value.trim(),low=raw.toLowerCase(),nq=norm(raw);
     if(!raw){list=[];act=-1;setOpen(false);return}
     list=[
-      ...S.schools.filter(s=>match(s.name,nq,low)).map(s=>({label:s.name,sub:"Trường",href:"#/s/"+s.id})),
-      ...S.classes.filter(c=>match(c.name,nq,low)||match(get("schools",c.schoolId)?.name||"",nq,low)).map(c=>({label:c.name+" – "+(get("schools",c.schoolId)?.name||""),sub:"Lớp",href:"#/c/"+c.id}))
+      ...S.schools.filter(s=>isActive(s)&&match(s.name,nq,low)).map(s=>({label:s.name,sub:"Trường",href:"#/s/"+s.id})),
+      ...S.classes.filter(c=>isActive(c)&&(match(c.name,nq,low)||match(get("schools",c.schoolId)?.name||"",nq,low))).map(c=>({label:c.name+" – "+(get("schools",c.schoolId)?.name||""),sub:"Lớp",href:"#/c/"+c.id}))
     ].slice(0,6);
     lb.innerHTML=list.length?list.map((x,i)=>`<a href="${x.href}" class="kysrc-o" role="option" aria-selected="false" style="--i:${i}"><span class="kysrc-t">${hl(x.label,raw)}</span><span class="kysrc-m">${esc(x.sub)}</span></a>`).join(""):`<div class="kysrc-no">Không thấy kết quả</div>`;
     setOpen(true);act=list.length?0:-1;paint(true);
@@ -852,7 +893,7 @@ window.newClass=sid=>{
   sheet(`<h3 class="hand text-3xl mb-2">Tạo lớp mới</h3>${field("n1","Tên lớp","VD: 12A1")}${field("n2","Niên khóa","VD: 2023–2026")}${field("n3","Ghi chú lớp")}${field("n4","Mật khẩu quản lý lớp","Ghi nhớ kỹ","password")}
   <label class="block mb-3 text-sm font-bold">Ảnh bìa (tùy chọn)<input id="n5" type="file" accept="image/*" class="inp mt-1"></label><button id="nok" class="btn w-full">Tạo lớp</button>`);
   $("#nok").onclick=async()=>{const btn=$("#nok"),n=v("n1"),y=v("n2"),p=v("n4");if(!n||!y||p.length<4)return toast("Nhập tên lớp, niên khóa và mật khẩu ≥ 4 ký tự");
-    if(S.classes.some(c=>c.schoolId===sid&&c.year===y&&slug(c.name)===slug(n)))return toast("Lớp này đã tồn tại");
+    if(S.classes.some(c=>isActive(c)&&c.schoolId===sid&&c.year===y&&slug(c.name)===slug(n)))return toast("Lớp này đã tồn tại");
     const prev=btn.innerHTML;btn.disabled=true;btn.textContent="Đang xử lý...";
     try{
       let cover="";const f=$("#n5").files[0];if(f)cover=await uploadImage(f,{btn,loadingText:"Đang tải ảnh bìa..."});
@@ -867,7 +908,7 @@ function showInvite(c){const l=inviteLink(c);sheet(`<h3 class="hand text-3xl">Đ
   <button class="btn w-full mt-3" onclick="copy('${l}',this)">Sao chép link mời</button><a class="btn sun w-full block text-center mt-2" href="#/c/${c.id}" onclick="closeSheet()">Vào lớp</a>`)}
 
 /* ============ TRANG LỚP ============ */
-function classPage(id){const c=get("classes",id);if(!c)return"<p>Không tìm thấy lớp.</p>";const s=get("schools",c.schoolId),mod=canMod(id),insider=isClassInsider(id);
+function classPage(id){const c=get("classes",id);if(!c||c.trashed)return"<p>Lớp này không tồn tại hoặc đã bị xóa.</p>";const s=get("schools",c.schoolId),mod=canMod(id),insider=isClassInsider(id);
   const delPending=c.deleteReq?.status==="pending",st=delPending?calcDeleteVote(c):null,myMid=store("me_"+id),myMem=myMid?get("members",myMid):null,myVoted=!!(delPending&&myMem&&c.deleteReq.votes?.[myMid]);
   const delBanner=delPending?`<div class="card p-3 mb-3 flex items-center justify-between gap-2 flex-wrap" style="box-shadow:none;border-color:var(--coral);background:#fff5f6"><div class="text-xs sm:text-sm"><b style="color:var(--coral)">⚠️ Đang có yêu cầu xóa lớp</b> <span class="opacity-80">Đồng ý: <b>${st.yes}/${st.total} (${st.yesPct}%)</b> · cần 60%</span></div>${myMem?(myVoted?`<span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background:#d1fae5;color:#065f46">✔ Bạn đã bỏ phiếu</span>`:`<button type="button" class="btn text-xs" style="background:var(--coral)" onclick="openDeleteVoteModal('${id}','${myMid}')">Biểu quyết ngay</button>`):""}</div>`:"";
   return`${crumbs([["Trang chủ","#/"],[s?.name||"","#/s/"+c.schoolId],[c.name]])}
@@ -1067,7 +1108,21 @@ const polaroid=(p,own)=>{const liked=isPhotoLiked(p);return`<figure class="pol" 
   ${own?`<button class="absolute bottom-2 right-2.5 text-xs underline" onclick="delItem('photos','${p.id}','ảnh')">xóa</button>`:""}
 </figure>`};
 
-window.delItem=(c,id,l)=>confirmDel(l,async()=>{await db.del(c,id);redraw?.();route()});
+window.delItem=(c,id,l)=>confirmDel(l,async()=>{
+  if(["photos","videos","notes"].includes(c)&&!isAdmin()){
+    const item=get(c,id);
+    if(!item)return false;
+    const isClassMod=canMod(item.classId);
+    item.trashed=true;
+    item.trashedAt=Date.now();
+    item.trashedBy=isClassMod?"Quản lý lớp":"Thành viên";
+    await db.set(c,item);
+    redraw?.();window.route();
+    toast("Đã xóa khỏi trang web ✔");
+    return false;
+  }
+  await db.del(c,id);redraw?.();window.route();
+});
 
 function memberTab(id){const ms=by("members","classId",id),cls=get("classes",id);
   return`<button class="btn sun w-full mb-3" onclick="newMember('${id}')">＋ Tạo trang cá nhân của bạn</button>
@@ -1754,7 +1809,7 @@ window.openDeleteVoteModal=openDeleteVoteModal;
 function checkPendingDeleteVote(){
   if($("#modal")?.querySelector(".sheet"))return;
   for(const c of S.classes){
-    if(c.deleteReq?.status!=="pending")continue;
+    if(c.trashed||c.deleteReq?.status!=="pending")continue;
     const mid=store("me_"+c.id);
     if(!mid||!get("members",mid))continue;
     if(c.deleteReq.votes?.[mid])continue;
@@ -1814,7 +1869,7 @@ window.newMember=(cid,prefill="")=>{
     }catch(e){showErr(e?.message||"Có lỗi xảy ra khi tạo trang cá nhân.")}
     finally{if(okBtn.isConnected){okBtn.disabled=false;okBtn.innerHTML=prev}}}};
 
-function memberPage(id){const m=get("members",id);if(!m)return"<p>Không tìm thấy.</p>";const c=get("classes",m.classId),own=canMem(m),allowLikers=canViewLikers(m),ph=by("photos","memberId",id),totalHearts=ph.reduce((sum,p)=>sum+(Number(p.hearts)||0),0),q=(m.quote||"").trim(),qAlign=q.includes("\n")||q.length>50?"text-left":"text-center";
+function memberPage(id){const m=get("members",id);if(!m||m.trashed)return"<p>Không tìm thấy.</p>";const c=get("classes",m.classId);if(!c||c.trashed)return"<p>Lớp này không tồn tại hoặc đã bị xóa.</p>";const own=canMem(m),allowLikers=canViewLikers(m),ph=by("photos","memberId",id),totalHearts=ph.reduce((sum,p)=>sum+(Number(p.hearts)||0),0),q=(m.quote||"").trim(),qAlign=q.includes("\n")||q.length>50?"text-left":"text-center";
   const heartSvg=`<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#ff3b5c" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
   const badgeCls="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border-2 border-[var(--ink)] font-bold text-xs sm:text-sm whitespace-nowrap shrink-0";
   const heartBox=allowLikers
@@ -1954,10 +2009,15 @@ window.editMember=id=>{const m=get("members",id);if(!m)return;
 
 /* ============ ADMIN ============ */
 function adminPage(){
-  if(!isAdmin())return`${crumbs([["Trang chủ","#/"],["Admin"]])}${head("Quản trị")}<div class="card p-4">${field("ap","Mật khẩu Admin","","password")}<button class="btn w-full" onclick="adLogin()">Đăng nhập</button></div>`;
-  const photosCount=S.photos.length;
-  const avatarsCount=S.members.filter(m=>!!(m.avatar&&String(m.avatar).trim())).length;
-  const coversCount=S.schools.filter(s=>!!(s.cover&&String(s.cover).trim())).length+S.classes.filter(c=>!!(c.cover&&String(c.cover).trim())).length;
+  if(!isAdmin())return`${crumbs([["Trang chủ","#/"],["Admin"]])}${head("Quản trị")}<div class="card p-4 text-center"><p class="text-sm opacity-75 mb-3">Chỉ tài khoản Google quản trị mới có quyền truy cập.</p><button type="button" class="btn w-full" onclick="adLogin()">🔐 Đăng nhập bằng Google (Admin)</button></div>`;
+  const activeSchools=S.schools.filter(isActive);
+  const activeClasses=S.classes.filter(isActive);
+  const activeMembers=S.members.filter(m=>isActive(m)&&!get("classes",m.classId)?.trashed);
+  const activePhotos=S.photos.filter(p=>isActive(p)&&!get("classes",p.classId)?.trashed);
+  const activeVideos=S.videos.filter(v=>isActive(v)&&!get("classes",v.classId)?.trashed);
+  const photosCount=activePhotos.length;
+  const avatarsCount=activeMembers.filter(m=>!!(m.avatar&&String(m.avatar).trim())).length;
+  const coversCount=activeSchools.filter(s=>!!(s.cover&&String(s.cover).trim())).length+activeClasses.filter(c=>!!(c.cover&&String(c.cover).trim())).length;
   const photosMB=photosCount*1.5,coversMB=coversCount*1,avatarsMB=avatarsCount*0.5;
   const totalMB=photosMB+coversMB+avatarsMB;
   const usedPct=Math.min(100,(totalMB/25600)*100);
@@ -1979,14 +2039,68 @@ function adminPage(){
     <span class="kyst-item"><i style="background:#1d2a4a"></i>Avatar: ${avatarsMB.toFixed(1)} MB</span>
     <span class="kyst-item"><i style="background:rgba(29,42,74,.18);border:1px solid rgba(29,42,74,.2)"></i>Trống: ${(100-usedPct).toFixed(1)}%</span>
   </div>
-  <p class="text-[11px] opacity-65 mt-1.5">Video nhúng (${S.videos.length} link YouTube/Drive/TikTok) không tính vào dung lượng Cloudinary.</p>`;
+  <p class="text-[11px] opacity-65 mt-1.5">Video nhúng (${activeVideos.length} link YouTube/Drive/TikTok) không tính vào dung lượng Cloudinary.</p>`;
+  const trashItems=[
+    ...S.photos.filter(x=>x?.trashed===true).map(item=>({col:"photos",item})),
+    ...S.videos.filter(x=>x?.trashed===true).map(item=>({col:"videos",item})),
+    ...S.notes.filter(x=>x?.trashed===true).map(item=>({col:"notes",item})),
+    ...S.classes.filter(x=>x?.trashed===true).map(item=>({col:"classes",item}))
+  ].sort((a,b)=>(b.item.trashedAt||0)-(a.item.trashedAt||0));
+  const trashCard=`<div class="card p-3 mb-4" style="border-color:var(--coral);background:#fff9fa">
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+      <b class="text-base" style="color:var(--coral)">🗑 Thùng rác (${trashItems.length} mục)</b>
+      ${trashItems.length?`<button type="button" class="btn text-xs" style="background:var(--coral);color:#fff" onclick="emptyTrash()">🗑 Xóa tất cả khỏi Firebase</button>`:""}
+    </div>
+    ${trashItems.length?`<div class="flex flex-col gap-2.5 max-h-[420px] overflow-y-auto">${trashItems.map(({col,item})=>{
+      const timeStr=item.trashedAt?new Date(item.trashedAt).toLocaleString("vi-VN"):"Không rõ";
+      const byWho=item.trashedBy?` · ${esc(item.trashedBy)}`:"";
+      const clsName=item.classId?(get("classes",item.classId)?.name||item.classId):"";
+      const memName=item.memberId?(get("members",item.memberId)?.name||""):"";
+      let bodyHtml="";
+      if(col==="photos"){
+        bodyHtml=`<div class="flex items-center gap-2.5 min-w-0">
+          <img src="${esc(opt(item.url,200))}" class="w-14 h-14 object-cover rounded-lg border border-slate-300 cursor-zoom-in shrink-0" onclick="viewTrashPhoto('${esc(item.id)}')" alt="Ảnh trong thùng rác" title="Bấm để phóng to">
+          <div class="min-w-0 text-xs">
+            <div class="font-bold">🖼 Ảnh ${memName?`của ${esc(memName)} · `:""}${clsName?`Lớp ${esc(clsName)}`:""}</div>
+            <div class="opacity-70 mt-0.5">${esc(timeStr)}${byWho}</div>
+          </div>
+        </div>`;
+      }else if(col==="videos"){
+        bodyHtml=`<div class="min-w-0 text-xs">
+          <div class="font-bold">🎬 Video ${clsName?`· Lớp ${esc(clsName)}`:""}</div>
+          <div class="truncate opacity-85 mt-0.5">${esc(item.url||"")}</div>
+          <div class="opacity-70 mt-0.5">${esc(timeStr)}${byWho}</div>
+        </div>`;
+      }else if(col==="notes"){
+        bodyHtml=`<div class="min-w-0 text-xs">
+          <div class="font-bold">📝 Lưu bút của ${esc(item.author||"Ẩn danh")} ${clsName?`· Lớp ${esc(clsName)}`:""}</div>
+          <div class="line-clamp-2 opacity-85 mt-0.5">${esc((item.text||"").slice(0,120))}</div>
+          <div class="opacity-70 mt-0.5">${esc(timeStr)}${byWho}</div>
+        </div>`;
+      }else{
+        const schName=get("schools",item.schoolId)?.name||"";
+        bodyHtml=`<div class="min-w-0 text-xs">
+          <div class="font-bold">🏫 Lớp ${esc(item.name||"")} (${esc(item.year||"")}) ${schName?`· ${esc(schName)}`:""}</div>
+          <div class="opacity-70 mt-0.5">Mã ${esc(item.code||"")} · ${esc(timeStr)}${byWho}</div>
+        </div>`;
+      }
+      return`<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200 flex-wrap sm:flex-nowrap">
+        ${bodyHtml}
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-emerald-100 cursor-pointer" onclick="restoreTrash('${col}','${esc(item.id)}')">Khôi phục</button>
+          <button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full text-white cursor-pointer" style="background:var(--coral)" onclick="deleteTrashOne('${col}','${esc(item.id)}')">Xóa vĩnh viễn</button>
+        </div>
+      </div>`;
+    }).join("")}</div>`:`<p class="text-sm opacity-70">Thùng rác đang trống.</p>`}
+  </div>`;
   return`${crumbs([["Trang chủ","#/"],["Admin"]])}${head("Bảng điều khiển")}
-  <div class="grid grid-cols-2 gap-3 mb-4">${[["Trường",S.schools.length],["Lớp",S.classes.length],["Thành viên",S.members.length],["Ảnh",S.photos.length]].map(([l,n])=>`<div class="card p-3 text-center"><div class="hand text-5xl" data-n="${n}">${n}</div>${l}</div>`).join("")}</div>
+  <div class="grid grid-cols-2 gap-3 mb-4">${[["Trường",activeSchools.length],["Lớp",activeClasses.length],["Thành viên",activeMembers.length],["Ảnh",activePhotos.length]].map(([l,n])=>`<div class="card p-3 text-center"><div class="hand text-5xl" data-n="${n}">${n}</div>${l}</div>`).join("")}</div>
   <div class="card p-3 mb-4">${storageBar}</div>
+  ${trashCard}
   <div class="card p-3 mb-4"><b>Giới hạn lớp / thiết bị</b><div class="flex gap-2 mt-2"><input id="lim" type="number" min="1" class="inp" value="${cfg().limit}"><button class="btn" onclick="setLim()">Lưu</button></div><button class="btn ghost text-sm mt-2" onclick="resetDev()">Mở khóa thiết bị này</button></div>
-  <div class="card p-3 mb-4"><b>Trường học</b>${S.schools.map(s=>`<div class="flex justify-between py-1"><span>${esc(s.name)}</span><span><button class="underline text-sm" onclick="editSchool('${s.id}')">sửa</button> <button class="underline text-sm" onclick="delSchool('${s.id}')">xóa</button></span></div>`).join("")}<button class="btn sun mt-2" onclick="editSchool()">＋ Thêm trường</button></div>
-  <div class="card p-3 mb-4"><b>Lớp</b>${S.classes.map(c=>`<div class="flex justify-between py-1"><a href="#/c/${c.id}" class="underline">${esc(c.name)} · ${esc(c.year)} · mã ${c.code}</a><button class="underline text-sm" onclick="confirmDel('${esc(c.name)}',async()=>{await db.del('classes','${c.id}');route()})">xóa</button></div>`).join("")}</div>
-  <button class="btn ghost" onclick="sessionStorage.removeItem('ky_admin');route()">Đăng xuất</button>`}
+  <div class="card p-3 mb-4"><b>Trường học</b>${activeSchools.map(s=>`<div class="flex justify-between py-1"><span>${esc(s.name)}</span><span><button class="underline text-sm" onclick="editSchool('${s.id}')">sửa</button> <button class="underline text-sm" onclick="delSchool('${s.id}')">xóa</button></span></div>`).join("")}<button class="btn sun mt-2" onclick="editSchool()">＋ Thêm trường</button></div>
+  <div class="card p-3 mb-4"><b>Lớp</b>${activeClasses.map(c=>`<div class="flex justify-between py-1"><a href="#/c/${c.id}" class="underline">${esc(c.name)} · ${esc(c.year)} · mã ${c.code}</a><button class="underline text-sm" onclick="confirmDel('${esc(c.name)}',async()=>{await purgeClass('${c.id}');route()})">xóa</button></div>`).join("")}</div>
+  <button type="button" class="btn ghost" onclick="adLogout()">Đăng xuất</button>`}
 
 // Animate storage bar on render
 function initStorageBar(){
@@ -1995,7 +2109,100 @@ function initStorageBar(){
   countUp();
 }
 window.confirmDel=confirmDel;window.db=db;
-window.adLogin=()=>{if(v("ap")===CONFIG.adminPass){sessionStorage.setItem("ky_admin","1");window.route()}else toast("Sai mật khẩu")};
+window.viewTrashPhoto=id=>{const p=get("photos",id);if(p)openLightbox([p],0)};
+window.restoreTrash=async(col,id)=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
+  try{
+    if(!["photos","videos","notes","classes"].includes(col))return;
+    const item=get(col,id);
+    if(!item)return toastErr("Không tìm thấy mục cần khôi phục.");
+    delete item.trashed;delete item.trashedAt;delete item.trashedBy;
+    await db.set(col,item);
+    toast("Đã khôi phục ✔");
+    window.route();
+  }catch(e){toastErr(e?.message||"Không thể khôi phục.")}
+};
+window.deleteTrashOne=async(col,id)=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
+  try{
+    if(col==="classes")await purgeClass(id);
+    else await db.del(col,id);
+    toast("Đã xóa vĩnh viễn khỏi Firebase ✔");
+    window.route();
+  }catch(e){toastErr(e?.message||"Không thể xóa vĩnh viễn.")}
+};
+window.emptyTrash=()=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
+  const trashList=[];
+  for(const col of["photos","videos","notes","classes"]){
+    for(const x of(S[col]||[]))if(x?.trashed===true)trashList.push({col,id:x.id});
+  }
+  if(!trashList.length)return toast("Thùng rác đang trống.");
+  sheet(`<h3 class="hand text-3xl mb-2" style="color:var(--coral)">🗑 Dọn sạch thùng rác</h3>
+    <p class="text-sm mb-4 leading-relaxed">Bạn có chắc chắn muốn <b>xóa vĩnh viễn ${trashList.length} mục</b> (kèm toàn bộ dữ liệu thành viên, ảnh, video, lưu bút thuộc các lớp đã xóa) khỏi Firebase?</p>
+    <div class="flex gap-2">
+      <button id="et-cancel" type="button" class="btn ghost flex-1">Hủy</button>
+      <button id="et-ok" type="button" class="btn flex-1" style="background:var(--coral);color:#fff">Xác nhận xóa tất cả</button>
+    </div>`);
+  $("#et-cancel").onclick=closeSheet;
+  const okBtn=$("#et-ok");
+  okBtn.onclick=async()=>{
+    if(okBtn.disabled)return;
+    const prev=okBtn.innerHTML;okBtn.disabled=true;okBtn.textContent="Đang xóa...";
+    try{
+      const cur=[];
+      for(const col of["photos","videos","notes","classes"]){
+        for(const x of(S[col]||[]))if(x?.trashed===true)cur.push({col,id:x.id});
+      }
+      for(const{col,id}of cur){
+        if(col==="classes"){
+          for(const k of["members","photos","videos","notes"]){
+            for(const child of byAll(k,"classId",id))if(get(k,child.id))await db.del(k,child.id);
+          }
+          if(get("classes",id))await db.del("classes",id);
+          clearClassAuth(id);
+          try{localStorage.removeItem("me_"+id)}catch{}
+          try{sessionStorage.removeItem("mod_"+id)}catch{}
+        }else{
+          if(get(col,id))await db.del(col,id);
+        }
+      }
+      closeSheet();
+      toast("Đã dọn sạch thùng rác trên Firebase ✔");
+      window.route();
+    }catch(e){toastErr(e?.message||"Không thể dọn sạch thùng rác.")}
+    finally{if(okBtn.isConnected){okBtn.disabled=false;okBtn.innerHTML=prev}}
+  };
+};
+window.adLogin=async()=>{
+  if(!fauth){sessionStorage.setItem("ky_admin","1");toast("Đăng nhập Admin (Demo) ✔");window.route();return}
+  try{
+    const provider=new AU.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:"select_account"});
+    const res=await AU.signInWithPopup(fauth,provider);
+    const u=res?.user;
+    if(!u||!u.emailVerified||u.email?.toLowerCase()!==CONFIG.adminEmail.toLowerCase()){
+      adminUser=null;
+      await AU.signOut(fauth);
+      return toastErr("Tài khoản Google này không có quyền Admin.");
+    }
+    adminUser=u;
+    toast("Đăng nhập Admin thành công ✔");
+    window.route();
+  }catch(e){
+    const code=e?.code||"";
+    if(code==="auth/popup-blocked")toastErr("Trình duyệt đã chặn popup đăng nhập Google. Hãy mở chặn popup rồi thử lại.");
+    else if(code==="auth/popup-closed-by-user"||code==="auth/cancelled-popup-request")toastErr("Bạn đã hủy đăng nhập Google.");
+    else toastErr("Đăng nhập Google thất bại: "+(e?.message||code||"Lỗi không xác định"));
+  }
+};
+window.adLogout=async()=>{
+  try{if(fauth&&AU)await AU.signOut(fauth)}catch{}
+  adminUser=null;
+  sessionStorage.removeItem("ky_admin");
+  toast("Đã đăng xuất Admin");
+  window.route();
+};
 window.setLim=async()=>{const c=cfg();c.limit=Math.max(1,+v("lim")||1);await db.set("settings",c);toast("Đã lưu")};
 window.resetDev=async()=>{const c=cfg();c.resets=[...(c.resets||[]),fp];await db.set("settings",c);toast("Đã mở khóa")};
 window.editSchool=id=>{const s=id?get("schools",id):{id:uid(),name:"",cover:""};sheet(`<h3 class="hand text-3xl mb-2">${id?"Sửa":"Thêm"} trường</h3>${field("sn","Tên trường")}<label class="block mb-3 text-sm font-bold">Logo / ảnh bìa<input id="sc" type="file" accept="image/*" class="inp mt-1"></label><button id="ok" class="btn w-full">Lưu</button>`);$("#sn").value=s.name;
@@ -2017,7 +2224,7 @@ window.route=async function(){
 /* ============ KHỞI ĐỘNG ============ */
 await db.load();
 const q=new URLSearchParams(location.search);
-if(q.get("lop")&&get("classes",q.get("lop"))){
+if(q.get("lop")&&isActive(get("classes",q.get("lop")))){
   const cid=q.get("lop"),code=q.get("code")||"";
   history.replaceState(null,"",location.pathname+"#/c/"+cid);tab=1;await window.route();
   if(code&&String(get("classes",cid)?.code??"").trim()===String(code).trim()){saveClassAuth(cid,code);$("#class-auth-badge")?.classList.remove("hidden")}
