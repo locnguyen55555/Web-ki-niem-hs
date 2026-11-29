@@ -71,16 +71,11 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--sky);color:var(--i
 .pill button{flex:1;padding:.5rem;border-radius:999px;font-weight:700;position:relative;z-index:1;transition:color .3s}
 .pill i{position:absolute;top:3px;bottom:3px;width:calc(50% - 3px);background:var(--ink);border-radius:999px;transition:transform .5s cubic-bezier(.34,1.45,.64,1)}
 
-/* ===== #369 – Fan ảnh xòe quạt ===== */
-.fan{position:relative;height:230px;margin:0 auto;width:280px;cursor:pointer}
-.fan .kyfan-p{position:absolute;left:50%;top:10px;width:150px;height:185px;object-fit:cover;border:8px solid #fff;border-bottom-width:30px;box-shadow:0 8px 20px #0003;transform-origin:50% 120%;transition:transform .7s cubic-bezier(.3,1.2,.4,1);margin-left:-75px;border-radius:4px}
-.fan.fanned .kyfan-p{transition-delay:calc(var(--fi,0)*40ms)}
-
 /* ===== #048 – Swipe tabs ===== */
 .kytab-wrap{position:relative;overflow:hidden}
-.kytab-bar{position:relative;display:flex;padding:3px;border-radius:999px;background:#fff;border:2px solid var(--ink)}
-.kytab-pill{position:absolute;top:3px;bottom:3px;width:calc(50% - 3px);background:var(--ink);border-radius:999px;transition:transform .5s cubic-bezier(.34,1.45,.64,1)}
-.kytab-btn{flex:1;padding:.5rem;border-radius:999px;font-weight:700;position:relative;z-index:1;transition:color .3s;border:0;background:none;cursor:pointer}
+.kytab-bar{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:3px;border-radius:999px;background:#fff;border:2px solid var(--ink)}
+.kytab-pill{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);background:var(--ink);border-radius:999px;transition:transform .5s cubic-bezier(.34,1.45,.64,1)}
+.kytab-btn{padding:.5rem .25rem;border-radius:999px;font-weight:700;position:relative;z-index:1;transition:color .3s;border:0;background:none;cursor:pointer;text-align:center}
 .kytab-line{position:absolute;left:0;bottom:-2px;height:3px;border-radius:3px 3px 0 0;background:var(--ux-grad);pointer-events:none;transition:width .3s,transform .3s}
 .kytab-pages{display:flex;overflow-x:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth}
 .kytab-page{flex:none;width:100%;scroll-snap-align:start}
@@ -277,17 +272,48 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--sky);color:var(--i
 
 /* ===== Misc ===== */
 .bar{height:10px;background:#fff;border:2px solid var(--ink);border-radius:9px;overflow:hidden}.bar>b{display:block;height:100%;background:var(--coral);transition:width .3s}
-.stk{display:flex;flex-direction:column;justify-content:space-between;min-height:150px;padding:18px 14px 20px;background:var(--c);transform:rotate(var(--r));font-family:'Charm',cursive;font-size:1.08rem;line-height:1.35;position:relative;filter:drop-shadow(0 6px 8px #1d2a4a30);clip-path:polygon(0 0,100% 0,100% 94%,95% 98%,88% 94%,80% 99%,70% 95%,60% 98%,50% 94%,40% 99%,30% 95%,20% 98%,10% 94%,0 98%);transition:transform .3s cubic-bezier(.34,1.45,.64,1)}
+.stk{display:flex;flex-direction:column;justify-content:space-between;min-height:150px;padding:26px 14px 20px;background:var(--c);transform:rotate(var(--r));font-family:'Charm',cursive;font-size:1.08rem;line-height:1.35;position:relative;filter:drop-shadow(0 6px 8px #1d2a4a30);clip-path:polygon(0 0,100% 0,100% 94%,95% 98%,88% 94%,80% 99%,70% 95%,60% 98%,50% 94%,40% 99%,30% 95%,20% 98%,10% 94%,0 98%);transition:transform .3s cubic-bezier(.34,1.45,.64,1)}
 .stk:hover{transform:rotate(0) translateY(-4px) scale(1.04);z-index:2}
 .stk::after{content:"";position:absolute;right:10px;top:8px;width:10px;height:10px;border-radius:50%;background:#0002;box-shadow:inset 0 0 0 2px #fff6}
 .stk span{text-align:right;font-size:.95rem;opacity:.85;margin-top:10px}
-.stk button{position:absolute;left:8px;top:6px;font:12px sans-serif;text-decoration:underline;opacity:.6}
+.stk-act{position:absolute;left:10px;top:6px;display:flex;gap:10px;z-index:2}
+.stk-act button{position:static;font:12px sans-serif;text-decoration:underline;opacity:.7;background:none;border:0;padding:0;cursor:pointer}
+.stk-act button:hover{opacity:1}
 .plane{transition:transform .8s,opacity .8s}.plane.fly{transform:translate(120px,-80px) rotate(20deg);opacity:0}
 .mini{position:fixed!important;left:10px;bottom:84px;width:210px;z-index:40;box-shadow:0 6px 20px #0006}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+/* ===== Bóng chat Hỗ Trợ & HDSD ===== */
+#kyhelp-btn{position:fixed;left:14px;bottom:14px;z-index:52;display:inline-flex;align-items:center;gap:7px;padding:10px 15px;border:0;border-radius:999px;background:linear-gradient(135deg,#5b6cf9,#4f46e5);color:#fff;font-weight:700;font-size:13px;line-height:1;box-shadow:0 8px 22px rgba(79,70,229,.38);cursor:pointer;transition:transform .2s,box-shadow .2s}
+#kyhelp-btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(79,70,229,.48)}
+#kyhelp-box{position:fixed;left:14px;bottom:72px;z-index:55;width:min(370px,calc(100vw - 20px));max-height:min(72vh,560px);background:#fff;border-radius:18px;box-shadow:0 14px 36px rgba(29,42,74,.28);border:1px solid rgba(29,42,74,.1);display:none;flex-direction:column;overflow:hidden;transform-origin:bottom left}
+#kyhelp-box.open{display:flex;animation:kyhelp-in .22s cubic-bezier(.2,.9,.3,1)}
+@keyframes kyhelp-in{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+.kyhelp-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:linear-gradient(135deg,#5b6cf9,#4f46e5);color:#fff;flex:none}
+.kyhelp-bd{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;color:var(--ink)}
+.kyhelp-sec{border-radius:14px;padding:12px;font-size:13px;line-height:1.55}
+.kyhelp-sup{background:#eff6ff;border:1px solid #bfdbfe}
+.kyhelp-guide{background:#f8fafc;border:1px solid #e2e8f0}
+.kyhelp-sec-t{font-size:12px;font-weight:800;letter-spacing:.02em;margin-bottom:6px;text-transform:uppercase}
+.kyhelp-sup .kyhelp-sec-t{color:#1d4ed8}
+.kyhelp-guide .kyhelp-sec-t{color:#334155}
+.kyhelp-txt{white-space:pre-line;word-break:break-word;font-size:13px;line-height:1.55}
+.kyhelp-link{color:#2563eb;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.kyhelp-link:hover{color:#1d4ed8}
+@media(max-width:639px){#kyhelp-btn{left:10px;bottom:66px}#kyhelp-box{left:10px;bottom:118px}}
+/* ===== Ảnh nền Trang chủ (Home) ===== */
+#app{position:relative;z-index:1}
+#kyhome-bg{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background-size:cover;background-position:center;background-repeat:no-repeat}
+#kyhome-bg::after{content:"";position:absolute;inset:0;transition:background .25s}
+#kyhome-bg[data-tone="light"]::after{background:rgba(240,246,255,.55)}
+#kyhome-bg[data-tone="dark"]::after{background:rgba(15,23,42,.45)}
+#kyhome-bg[data-tone="none"]::after{background:transparent}
+#app.kyhome-dark header h1,#app.kyhome-dark header p,#app.kyhome-dark footer a{color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5);filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+#app.kyhome-dark header p{opacity:.95}
+#app.kyhome-dark header h1 .ul{background:linear-gradient(transparent 62%,rgba(255,93,115,.65) 62%,rgba(255,93,115,.65) 92%,transparent 92%)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body>
+<div id="kyhome-bg" aria-hidden="true"></div>
 <div id="app" class="max-w-3xl mx-auto px-4 pt-4"></div>
 
 <!-- ===== #474 – Music Player nâng cấp ===== -->
@@ -309,6 +335,35 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--sky);color:var(--i
   <button id="mpn" style="background:none;border:0;font-size:14px;cursor:pointer;padding:2px" aria-label="Chuyển bài">⏭</button>
   <button id="mpm" style="background:none;border:0;font-size:13px;cursor:pointer;padding:2px" aria-label="Tắt tiếng">🔊</button>
   <select id="mps" style="font-size:11px;background:transparent;border:0;max-width:80px;cursor:pointer"></select>
+</div>
+<button id="kyhelp-btn" type="button" aria-expanded="false" aria-controls="kyhelp-box" title="Hỗ Trợ & Hướng Dẫn Sử Dụng">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+  <span>Hỗ Trợ & HDSD</span>
+</button>
+<div id="kyhelp-box" role="dialog" aria-label="Hỗ Trợ & Hướng Dẫn Sử Dụng">
+  <div class="kyhelp-hd">
+    <div class="flex items-center gap-2 min-w-0">
+      <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <div class="min-w-0 leading-tight">
+        <div class="font-bold text-sm truncate">Hỗ Trợ & HDSD</div>
+        <div class="text-[11px] text-white/85 truncate">• Giải đáp & hướng dẫn nhanh</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="kyhelp-adm" type="button" style="display:none" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 border-0 text-white text-sm cursor-pointer place-items-center" title="Chỉnh sửa trong Quản trị">⚙</button>
+      <button id="kyhelp-close" type="button" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 border-0 text-white text-sm font-bold cursor-pointer grid place-items-center" aria-label="Đóng">✕</button>
+    </div>
+  </div>
+  <div class="kyhelp-bd">
+    <div class="kyhelp-sec kyhelp-sup">
+      <div class="kyhelp-sec-t">💬 THÔNG TIN HỖ TRỢ</div>
+      <div id="kyhelp-sup-body" class="kyhelp-txt"></div>
+    </div>
+    <div class="kyhelp-sec kyhelp-guide">
+      <div class="kyhelp-sec-t">📖 HƯỚNG DẪN SỬ DỤNG</div>
+      <div id="kyhelp-guide-body" class="kyhelp-txt"></div>
+    </div>
+  </div>
 </div>
 <audio id="au" loop></audio>
 <div id="modal"></div><div id="toast" class="fixed top-3 left-1/2 -translate-x-1/2 z-[80]"></div>
@@ -741,26 +796,27 @@ function confirmDel(name,fn){
 }
 
 /* ============ ĐỊNH TUYẾN ============ */
-let tab=0,miniOn=false;
+let tab="group",miniOn=false;const lastClassTab={};
 window.goBack=()=>history.length>1?history.back():(location.hash="#/");
 const crumbs=a=>`<nav class="text-sm mb-3 flex flex-wrap gap-1 items-center"><button class="btn ghost" style="padding:.2rem .8rem;margin-right:6px" onclick="goBack()">← Quay lại</button>${a.map(([l,h],i)=>(i?"<span>›</span>":"")+(h?`<a class="underline" href="${h}">${esc(l)}</a>`:`<b>${esc(l)}</b>`)).join("")}</nav>`;
 const head=(t,sub="")=>`<h1 class="hand text-4xl md:text-5xl mb-1"><span class="ul">${esc(t)}</span></h1>${sub?`<p class="text-sm mb-4 opacity-80">${esc(sub)}</p>`:""}`;
 async function route(){
   const h=location.hash.replace(/^#\/?/,"").split("/");window.scrollTo(0,0);const A=$("#app");
+  if(h[0]!=="c")window.redraw=null;
   if(h[0]==="s")A.innerHTML=schoolPage(h[1]);
   else if(h[0]==="c"){A.innerHTML=classPage(h[1]);const c=get("classes",h[1]);if(c&&!c.trashed){bindClass(h[1]);if(c.music)setTrack(0,c.music)}}
+  else if(h[0]==="e"){A.innerHTML=eventPage(h[1],h[2]);bindEvent(h[1],h[2])}
   else if(h[0]==="m")A.innerHTML=memberPage(h[1]);
   else if(h[0]==="admin"){A.innerHTML=adminPage();if(isAdmin())initStorageBar()}
-  else{A.innerHTML=homePage();countUp();initFan()}
-  $$("[data-search]").forEach(searchBind)}
+  else{A.innerHTML=homePage();countUp()}
+  applyHomeBg(!h[0]);
+  $$("[data-search]").forEach(searchBind);
+  const admBtn=$("#kyhelp-adm");if(admBtn)admBtn.style.display=isAdmin()?"grid":"none"}
 addEventListener("hashchange",()=>window.route());
 
 /* ============ TRANG CHỦ ============ */
 function homePage(){
-  // #369 – fan ảnh, dùng ảnh thực từ DB
-  const fanImgs=S.photos.filter(p=>isActive(p)&&!get("classes",p.classId)?.trashed).slice(0,6).map((p,i)=>`<img class="kyfan-p" src="${esc(opt(p.url,300))}" style="--fi:${i}" alt="">`).join("");
-  return`<header class="text-center py-4">
-  <div class="fan mb-4" id="kyfan">${fanImgs}</div>
+  return`<header class="text-center pt-6 sm:pt-10 pb-4">
   ${head("Kỷ niệm học sinh","Nơi lưu giữ thanh xuân của từng trường, từng lớp, từng người.")}
   <div class="kysrc relative text-left" id="kysrc-home" data-search>
     <label class="kysrc-f">
@@ -770,7 +826,7 @@ function homePage(){
     <div class="kysrc-dd" id="sg"><i class="kysrc-pill" aria-hidden="true"></i><div class="kysrc-lb" role="listbox"></div></div>
   </div>
   </header>
-  <section class="grid gap-4 sm:grid-cols-2 mt-4">${S.schools.map(s=>`<a href="#/s/${s.id}" class="card block overflow-hidden"><div class="h-28 bg-white overflow-hidden">${s.cover?`<img loading="lazy" src="${esc(opt(s.cover,500))}" class="w-full h-28 object-cover" onload="this.style.filter='none'" style="filter:blur(10px);transition:filter .5s" alt="">`:""}</div><div class="p-3"><b>${esc(s.name)}</b><div class="text-sm opacity-70">${by("classes","schoolId",s.id).length} lớp</div></div></a>`).join("")||`<p>Chưa có trường nào. Admin hãy thêm trường mới.</p>`}</section>
+  <section class="grid gap-4 sm:grid-cols-2 mt-4">${S.schools.map(s=>`<a href="#/s/${s.id}" class="card group relative block overflow-hidden aspect-[16/10] bg-slate-900">${s.cover?`<img loading="lazy" src="${esc(opt(s.cover,800))}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onload="this.style.filter='none'" onerror="this.style.filter='none'" style="filter:blur(10px);transition:filter .5s,transform .5s" alt="${esc(s.name)}">`:`<div class="absolute inset-0" style="background:linear-gradient(135deg,#1d2a4a 0%,#2f8fe0 55%,#ff5d73 100%)"></div>`}<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10 pointer-events-none"></div><span class="absolute top-2.5 left-2.5 z-[1] px-2.5 py-0.5 rounded-full text-xs font-bold text-white bg-black/45 backdrop-blur-sm">${by("classes","schoolId",s.id).length} lớp</span><div class="absolute inset-x-0 bottom-0 z-[1] p-3.5 text-white"><div class="font-bold text-lg sm:text-xl leading-snug line-clamp-2 drop-shadow">${esc(s.name)}</div></div></a>`).join("")||`<p>Chưa có trường nào. Admin hãy thêm trường mới.</p>`}</section>
   <footer class="text-center mt-8 text-sm"><a href="#/admin" class="underline">Quản trị</a></footer>`}
 
 /* #429 – Search bind nâng cấp */
@@ -839,34 +895,6 @@ function searchBind(w){
   document.addEventListener("click",e=>{if(!srcWrap.isConnected)return;if(!srcWrap.contains(e.target))setOpen(false)});
 }
 
-/* #369 – Fan init */
-function initFan(){
-  const fan=document.getElementById("kyfan");if(!fan)return;
-  const imgs=[...fan.querySelectorAll(".kyfan-p")];
-  if(!imgs.length)return;
-  let spread=false;
-  function place(){
-    const n=imgs.length;
-    imgs.forEach((img,i)=>{
-      if(spread){
-        const col=i%3,row=Math.floor(i/3);
-        img.style.transform=`translate(${(col-1)*110}px,${(row-0.5)*130}px) rotate(0deg)`;
-        img.style.zIndex=1;
-        img.style.setProperty("--dl",(i*40)+"ms");
-      } else {
-        const k=i-n+1;
-        img.style.transform=`translate(${k*2}px,${k*-2}px) rotate(${(k*8+2)}deg)`;
-        img.style.zIndex=i+1;
-        img.style.setProperty("--dl",((n-1-i)*30)+"ms");
-      }
-    });
-  }
-  fan.addEventListener("click",()=>{spread=!spread;place()});
-  fan.addEventListener("mouseenter",()=>{if(!spread)imgs.forEach((img,i)=>{const k=i-imgs.length+1;img.style.transform=`translate(${k*18}px,${k*-4}px) rotate(${k*8+2}deg)`})});
-  fan.addEventListener("mouseleave",()=>{if(!spread)place()});
-  place();
-}
-
 function countUp(){
   const rm=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   $$("[data-n]").forEach(e=>{
@@ -884,7 +912,7 @@ function schoolPage(id){const s=get("schools",id);if(!s)return"<p>Không tìm th
   return`${crumbs([["Trang chủ","#/"],[s.name]])}${head(s.name)}
   <div class="flex gap-2 items-center my-3"><select class="inp" style="width:auto" onchange="yearF=this.value;route()"><option value="">Mọi niên khóa</option>${years.map(y=>`<option ${y===yearF?"selected":""}>${esc(y)}</option>`).join("")}</select>
   <button class="btn sun ml-auto" onclick="newClass('${id}')">＋ Tạo lớp mới</button></div>
-  <div class="grid gap-3 sm:grid-cols-2">${cl.map(c=>`<a href="#/c/${c.id}" class="card block overflow-hidden">${c.cover?`<div class="h-28 bg-white overflow-hidden"><img loading="lazy" src="${esc(opt(c.cover,500))}" class="w-full h-28 object-cover" onload="this.style.filter='none'" onerror="this.style.filter='none'" style="filter:blur(10px);transition:filter .5s" alt=""></div>`:""}<div class="p-3"><div class="hand text-3xl">${esc(c.name)}</div><div class="text-sm font-bold">${esc(c.year)}</div><div class="text-sm opacity-70">${esc(c.note)}</div></div></a>`).join("")||"<p>Chưa có lớp nào.</p>"}</div>
+  <div class="grid gap-3 sm:grid-cols-2">${cl.map(c=>`<a href="#/c/${c.id}" class="card group relative block overflow-hidden aspect-[16/10] bg-slate-900">${c.cover?`<img loading="lazy" src="${esc(opt(c.cover,800))}" class="absolute inset-0 w-full h-full object-cover transition-all duration-500 group-hover:scale-105" onload="this.style.filter='none'" onerror="this.style.filter='none'" style="filter:blur(10px)" alt="Ảnh bìa lớp ${esc(c.name)}"><div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10 pointer-events-none"></div>`:`<div class="absolute inset-0" style="background:linear-gradient(135deg,#1d2a4a 0%,#3b5588 55%,#ff5d73 100%)"></div>`}<span class="absolute top-2.5 left-2.5 z-[1] px-2.5 py-0.5 rounded-full text-xs font-bold text-white bg-black/45 backdrop-blur-sm">${esc(c.year)}</span><div class="absolute inset-x-0 bottom-0 z-[1] p-3.5 text-white"><div class="hand text-4xl leading-none drop-shadow">${esc(c.name)}</div>${c.note?`<div class="text-xs sm:text-sm text-white/90 mt-1 line-clamp-2 drop-shadow">${esc(c.note)}</div>`:""}</div></a>`).join("")||"<p>Chưa có lớp nào.</p>"}</div>
   ${isAdmin()?`<button class="btn ghost mt-6" onclick="delSchool('${id}')">Xóa trường (Admin)</button>`:""}`}
 window.yearF=yearF;Object.defineProperty(window,"yearF",{get:()=>yearF,set:v2=>yearF=v2});window.route=route;
 window.delSchool=id=>confirmDel(get("schools",id).name,async()=>{await db.del("schools",id);location.hash="#/"});
@@ -917,9 +945,10 @@ function classPage(id){const c=get("classes",id);if(!c||c.trashed)return"<p>Lớ
   ${delBanner}
   ${insider?`<div class="flex gap-2 mb-3 flex-wrap items-center">${store("me_"+id)&&get("members",store("me_"+id))?`<button class="btn sun text-sm" onclick="goMe('${id}')">👤 Trang của tôi</button>`:""}<button class="btn ghost text-sm" onclick="enterCode('${id}')">🔑 Nhập mã lớp</button>${mod?`<button class="btn ghost text-sm" onclick="manage('${id}')">⚙ Quản lý lớp</button>`:""}<span id="class-auth-badge" class="text-xs font-bold px-2.5 py-1 rounded-full ${inClass(id)?"":"hidden"}" style="background:#d1fae5;color:#065f46">✔ Đã nhớ mã lớp (12h)</span></div>`:""}
   <div id="kytabs-${id}" class="kytab-wrap mb-4">
-    <div class="kytab-bar">
-      <button class="kytab-btn" data-t="0">Tập thể lớp</button>
-      <button class="kytab-btn" data-t="1">Thành viên</button>
+    <div class="kytab-bar grid grid-cols-3">
+      <button class="kytab-btn text-xs sm:text-sm whitespace-nowrap" data-t="group">Tập thể lớp</button>
+      <button class="kytab-btn text-xs sm:text-sm whitespace-nowrap" data-t="youth">Thanh xuân</button>
+      <button class="kytab-btn text-xs sm:text-sm whitespace-nowrap" data-t="members">Thành viên</button>
       <span class="kytab-pill" id="kytab-pill-${id}"></span>
     </div>
   </div>
@@ -927,23 +956,27 @@ function classPage(id){const c=get("classes",id);if(!c||c.trashed)return"<p>Lớ
   ${!mod?`<div class="text-center mt-8"><button class="text-xs underline opacity-60 hover:opacity-100" onclick="manage('${id}')">🔐 Chủ lớp đăng nhập quản lý</button></div>`:""}`}
 
 /* #048 – Bind class với swipe + underline động */
+const CLASS_TABS=["group","youth","members"];
 function bindClass(id){const P=$("#pane");if(!P)return;
   const pill=document.getElementById("kytab-pill-"+id);
   const btns=$$(`#kytabs-${id} .kytab-btn`);
-  const draw=()=>{
-    // Move pill
-    if(pill&&btns[tab]){
-      pill.style.transform=`translateX(${tab*100}%)`;
+  tab=CLASS_TABS.includes(lastClassTab[id])?lastClassTab[id]:"group";
+  const draw=(dir=0)=>{
+    const idx=Math.max(0,CLASS_TABS.indexOf(tab));
+    lastClassTab[id]=tab;
+    if(pill&&btns[idx]){
+      pill.style.transform=`translateX(${idx*100}%)`;
     }
-    btns.forEach(b=>{b.style.color=+b.dataset.t===tab?"#fff":"#667"});
-    P.innerHTML=tab?memberTab(id):groupTab(id);after(id);
-    P.animate([{transform:"translateX("+(tab?40:-40)+"px)",opacity:0},{transform:"none",opacity:1}],{duration:400,easing:"cubic-bezier(.34,1.45,.64,1)"});
+    btns.forEach(b=>{b.style.color=b.dataset.t===tab?"#fff":"#667"});
+    P.innerHTML=tab==="members"?memberTab(id):tab==="youth"?youthTab(id):groupTab(id);after(id);
+    if(dir!==0)P.animate([{transform:`translateX(${dir*40}px)`,opacity:0},{transform:"none",opacity:1}],{duration:400,easing:"cubic-bezier(.34,1.45,.64,1)"});
+    else P.animate([{opacity:0},{opacity:1}],{duration:220});
   };
-  btns.forEach(b=>b.onclick=()=>{tab=+b.dataset.t;draw()});
+  btns.forEach(b=>b.onclick=()=>{const pIdx=CLASS_TABS.indexOf(tab);tab=b.dataset.t;const nIdx=CLASS_TABS.indexOf(tab);draw(nIdx>pIdx?1:nIdx<pIdx?-1:0)});
   let x0=0;
   P.ontouchstart=e=>x0=e.touches[0].clientX;
-  P.ontouchend=e=>{const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>70){tab=d<0?1:0;draw()}};
-  window.redraw=draw;draw()}
+  P.ontouchend=e=>{const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>70){const cur=CLASS_TABS.indexOf(tab),nxt=Math.max(0,Math.min(2,cur+(d<0?1:-1)));if(nxt!==cur){tab=CLASS_TABS[nxt];draw(d<0?1:-1)}}};
+  window.redraw=()=>draw(0);draw(0)}
 
 /* ===== #032/#075 – Drop zone HTML nâng cấp ===== */
 function dropZoneHtml(dropId,fileId,upId,label="Kéo thả hoặc chọn nhiều ảnh"){
@@ -975,7 +1008,7 @@ function renderVideoBox(x,mod){
   </div>`;
 }
 
-function groupTab(id){const ph=by("photos","classId",id).filter(p=>!p.memberId),vd=by("videos","classId",id),nt=by("notes","classId",id).sort((a,b)=>b.ts-a.ts);
+function groupTab(id){const ph=by("photos","classId",id).filter(p=>!p.memberId&&!p.eventId),vd=by("videos","classId",id),nt=by("notes","classId",id).sort((a,b)=>b.ts-a.ts);
   const insider=isClassInsider(id);
   const totalClassHearts=ph.reduce((sum,p)=>sum+(Number(p.hearts)||0),0),allowClassLikers=canMod(id);
   const heartSvg=`<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#ff3b5c" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
@@ -989,7 +1022,7 @@ function groupTab(id){const ph=by("photos","classId",id).filter(p=>!p.memberId),
   <h2 class="hand text-3xl mb-2">Video lớp</h2>${vd.length?vd.map(x=>renderVideoBox(x,canMod(id))).join(""):`<p class="mb-6 text-sm opacity-70">Chưa có video.</p>`}
   ${insider?`<div class="flex gap-2 mb-6"><input id="vu" class="inp" placeholder="Dán link YouTube / Drive / TikTok / .mp4"><button class="btn" onclick="addVideo('${id}')">Thêm</button></div>`:""}
   <h2 class="text-center" style="font-family:Pacifico;font-size:2rem">Những Lời Nhắn Nhủ</h2><div style="width:64px;height:4px;border-radius:4px;margin:6px auto 18px;background:linear-gradient(90deg,var(--ink),var(--coral))"></div>${insider?`<div class="card p-3 mb-3">${field("gn","Tên bạn / thầy cô")}<textarea id="gt" class="inp mb-2" rows="3" placeholder="Viết lời nhắn…"></textarea><button id="gs" class="btn sun plane" onclick="addNote('${id}',this)">✈ Gửi lưu bút</button></div>`:""}
-  <div class="grid grid-cols-2 sm:grid-cols-3 gap-5 mt-4">${nt.map(n=>stk(n,canMod(id))).join("")||`<p class='col-span-3 text-center'>${insider?"Hãy là người viết lời nhắn đầu tiên.":"Chưa có lời nhắn nào."}</p>`}</div>`}
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-5 mt-4">${nt.map(n=>stk(n)).join("")||`<p class='col-span-3 text-center'>${insider?"Hãy là người viết lời nhắn đầu tiên.":"Chưa có lời nhắn nào."}</p>`}</div>`}
 
 window.showClassLikers=cid=>{
   if(!canMod(cid))return;
@@ -1057,7 +1090,156 @@ window.showClassLikers=cid=>{
   sheet(`<h3 class="hand text-3xl mb-3">Người đã thả tim ảnh lớp (❤ ${totalClassHearts})</h3>${listHtml}`);
 };
 
-window.goMe=cid=>{tab=1;window.redraw();const el=$(`[data-mid="${store("me_"+cid)}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.animate([{transform:"scale(1.1)",background:"#ffd23f"},{transform:"scale(1)"}],{duration:700})}};
+function youthTab(id){
+  const c=get("classes",id);if(!c||c.trashed)return"";
+  const insider=isClassInsider(id);
+  const evs=(c.events||[]).filter(e=>e&&!e.trashed).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const counts={};
+  for(const p of by("photos","classId",id))if(p.eventId)counts[p.eventId]=(counts[p.eventId]||0)+1;
+  return`${insider?`<button type="button" class="btn sun w-full mb-4" onclick="newYouthEvent('${id}')">＋ Tạo mục Thanh xuân</button>`:""}
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${evs.map(ev=>`<a href="#/e/${id}/${esc(ev.id)}" class="card group relative block overflow-hidden aspect-[16/10] bg-slate-900">${ev.cover?`<img loading="lazy" src="${esc(opt(ev.cover,800))}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onload="this.style.filter='none'" onerror="this.style.filter='none'" style="filter:blur(10px);transition:filter .5s,transform .5s" alt="${esc(ev.name)}">`:`<div class="absolute inset-0" style="background:linear-gradient(135deg,#1d2a4a 0%,#3b5588 55%,#ff5d73 100%)"></div>`}<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10 pointer-events-none"></div><span class="absolute top-2.5 left-2.5 z-[1] bg-black/45 backdrop-blur-sm text-white text-xs font-bold px-2.5 py-0.5 rounded-full">${esc(ev.date||"")}</span><span class="absolute top-2.5 right-2.5 z-[1] bg-black/45 backdrop-blur-sm text-white text-xs font-bold px-2.5 py-0.5 rounded-full">📷 ${counts[ev.id]||0} ảnh</span><div class="absolute inset-x-0 bottom-0 z-[1] p-3.5 text-white"><div class="hand text-3xl sm:text-4xl leading-none drop-shadow">${esc(ev.name)}</div>${ev.note?`<div class="text-xs sm:text-sm text-white/90 mt-1 line-clamp-2 drop-shadow">${esc(ev.note)}</div>`:""}</div></a>`).join("")||`<p class="col-span-full text-center text-sm opacity-70 py-6">Chưa có sự kiện thanh xuân nào.</p>`}</div>`;
+}
+
+window.newYouthEvent=cid=>{
+  const c=get("classes",cid);if(!c||c.trashed)return toastErr("Không tìm thấy lớp.");
+  if(!isClassInsider(cid))return toastErr("Chỉ thành viên hoặc quản lý lớp mới có quyền tạo mục Thanh xuân.");
+  const preAuthed=inClass(cid)||canMod(cid);
+  sheet(`<h3 class="hand text-3xl mb-2">Tạo mục Thanh xuân</h3>
+    ${field("ye-name","Tên sự kiện *","VD: 20/11, 8/3, Cắm trại...")}
+    ${field("ye-date","Ngày tháng *","VD: 20/11/2026")}
+    <label class="block mb-3 text-sm font-bold">Ghi chú<textarea id="ye-note" class="inp mt-1 font-normal" rows="3" placeholder="Kỷ niệm đáng nhớ..."></textarea></label>
+    <label class="block mb-3 text-sm font-bold">Mã lớp (5 số) * ${preAuthed?`<span class="text-xs font-bold ml-1" style="color:#059669">✔ Đã xác thực mã lớp</span>`:""}<input id="ye-code" type="text" inputmode="numeric" maxlength="5" placeholder="Nhập mã lớp 5 số" class="inp mt-1 font-normal"></label>
+    <label class="block mb-3 text-sm font-bold">Ảnh bìa (tùy chọn)<input id="ye-cover" type="file" accept="image/*" class="inp mt-1 font-normal"></label>
+    <p id="ye-err" class="text-sm font-bold mb-2 hidden" style="color:var(--coral)"></p>
+    <button id="ye-ok" type="button" class="btn sun w-full">Tạo mục Thanh xuân</button>`);
+  if(preAuthed)$("#ye-code").value=String(c.code??"");
+  const btn=$("#ye-ok"),errEl=$("#ye-err");
+  const showErr=msg=>{if(errEl){errEl.textContent=msg;errEl.classList.remove("hidden")}toastErr(msg)};
+  btn.onclick=async()=>{
+    if(btn.disabled)return;
+    if(errEl){errEl.textContent="";errEl.classList.add("hidden")}
+    const prev=btn.innerHTML;btn.disabled=true;btn.textContent="Đang kiểm tra...";
+    try{
+      const name=($("#ye-name")?.value||"").trim();
+      const date=($("#ye-date")?.value||"").trim();
+      const note=($("#ye-note")?.value||"").trim();
+      const code=($("#ye-code")?.value||"").trim();
+      if(!name)return showErr("Vui lòng nhập tên sự kiện.");
+      if(!date)return showErr("Vui lòng nhập ngày tháng.");
+      if(!isAdmin()&&code!==String(c.code??"").trim())return showErr("Mã lớp 5 số không đúng.");
+      if(code===String(c.code??"").trim()){saveClassAuth(cid,c.code);$("#class-auth-badge")?.classList.remove("hidden")}
+      let cover="";
+      const f=$("#ye-cover")?.files?.[0];
+      if(f)cover=await uploadImage(f,{btn,loadingText:"Đang tải ảnh bìa..."});
+      btn.disabled=true;btn.textContent="Đang lưu sự kiện...";
+      const ev={id:uid(),name,date,note,cover,createdAt:Date.now(),devId,trashed:false};
+      c.events=[...(c.events||[]),ev];
+      await db.set("classes",c);
+      closeSheet();
+      toast("Đã tạo mục Thanh xuân ✔");
+      lastClassTab[cid]="youth";tab="youth";
+      redraw?.();
+    }catch(e){showErr(e?.message||"Không thể tạo mục Thanh xuân.")}
+    finally{if(btn.isConnected){btn.disabled=false;btn.innerHTML=prev}}
+  };
+};
+
+window.editYouthEvent=(cid,eid)=>{
+  const c=get("classes",cid),ev=(c?.events||[]).find(x=>x&&x.id===eid&&!x.trashed);
+  if(!c||!ev||(!canMod(cid)&&ev.devId!==devId))return toastErr("Bạn không có quyền sửa sự kiện này.");
+  sheet(`<h3 class="hand text-3xl mb-2">Sửa sự kiện Thanh xuân</h3>
+    ${field("ye-name","Tên sự kiện *","VD: 20/11, 8/3, Cắm trại...")}
+    ${field("ye-date","Ngày tháng *","VD: 20/11/2026")}
+    <label class="block mb-3 text-sm font-bold">Ghi chú<textarea id="ye-note" class="inp mt-1 font-normal" rows="3"></textarea></label>
+    <label class="block mb-3 text-sm font-bold">Đổi ảnh bìa (tùy chọn)<input id="ye-cover" type="file" accept="image/*" class="inp mt-1 font-normal"></label>
+    <p id="ye-err" class="text-sm font-bold mb-2 hidden" style="color:var(--coral)"></p>
+    <button id="ye-ok" type="button" class="btn sun w-full">Lưu thay đổi</button>`);
+  $("#ye-name").value=ev.name||"";
+  $("#ye-date").value=ev.date||"";
+  $("#ye-note").value=ev.note||"";
+  const btn=$("#ye-ok"),errEl=$("#ye-err");
+  const showErr=msg=>{if(errEl){errEl.textContent=msg;errEl.classList.remove("hidden")}toastErr(msg)};
+  btn.onclick=async()=>{
+    if(btn.disabled)return;
+    if(errEl){errEl.textContent="";errEl.classList.add("hidden")}
+    const prev=btn.innerHTML;btn.disabled=true;btn.textContent="Đang kiểm tra...";
+    try{
+      const name=($("#ye-name")?.value||"").trim();
+      const date=($("#ye-date")?.value||"").trim();
+      const note=($("#ye-note")?.value||"").trim();
+      if(!name)return showErr("Vui lòng nhập tên sự kiện.");
+      if(!date)return showErr("Vui lòng nhập ngày tháng.");
+      let cover=ev.cover||"";
+      const f=$("#ye-cover")?.files?.[0];
+      if(f)cover=await uploadImage(f,{btn,loadingText:"Đang tải ảnh bìa..."});
+      btn.disabled=true;btn.textContent="Đang lưu thay đổi...";
+      ev.name=name;ev.date=date;ev.note=note;ev.cover=cover;ev.editedAt=Date.now();
+      await db.set("classes",c);
+      closeSheet();
+      toast("Đã cập nhật sự kiện ✔");
+      window.route();
+    }catch(e){showErr(e?.message||"Không thể cập nhật sự kiện.")}
+    finally{if(btn.isConnected){btn.disabled=false;btn.innerHTML=prev}}
+  };
+};
+
+window.deleteYouthEvent=(cid,eid)=>{
+  const c=get("classes",cid),ev=(c?.events||[]).find(x=>x&&x.id===eid&&!x.trashed);
+  if(!c||!ev||(!canMod(cid)&&ev.devId!==devId))return toastErr("Bạn không có quyền xóa sự kiện này.");
+  confirmDel(ev.name,async()=>{
+    ev.trashed=true;ev.trashedAt=Date.now();
+    await db.set("classes",c);
+    lastClassTab[cid]="youth";tab="youth";
+    location.hash="#/c/"+cid;
+    toast("Đã xóa sự kiện ✔");
+    return false;
+  });
+};
+
+window.fitCollageTile=img=>{
+  const tile=img?.closest(".kyev-tile");
+  if(!tile||!img.naturalWidth||!img.naturalHeight)return;
+  const ratio=img.naturalWidth/img.naturalHeight;
+  tile.classList.remove("row-span-2","sm:col-span-2");
+  if(ratio<0.8)tile.classList.add("row-span-2");
+  else if(ratio>1.55&&img.dataset.many==="1")tile.classList.add("sm:col-span-2");
+};
+
+function eventPage(cid,eid){
+  const c=get("classes",cid);
+  if(!c||c.trashed)return`<p>Lớp này không tồn tại hoặc đã bị xóa.</p>`;
+  const ev=(c.events||[]).find(x=>x&&x.id===eid&&!x.trashed);
+  if(!ev)return`<p>Sự kiện không tồn tại hoặc đã bị xóa.</p>`;
+  lastClassTab[cid]="youth";
+  const s=get("schools",c.schoolId),insider=isClassInsider(cid),canManage=canMod(cid)||(ev.devId&&ev.devId===devId);
+  const ph=by("photos","classId",cid).filter(p=>p.eventId===eid);
+  const nav=`<nav class="text-sm mb-3 flex flex-wrap gap-1 items-center"><button type="button" class="btn ghost" style="padding:.2rem .8rem;margin-right:6px" onclick="location.hash='#/c/${esc(cid)}'">← Quay lại</button><a class="underline" href="#/">Trang chủ</a><span>›</span><a class="underline" href="#/s/${esc(c.schoolId)}">${esc(s?.name||"Trường")}</a><span>›</span><a class="underline" href="#/c/${esc(cid)}">${esc(c.name)}</a><span>›</span><b>${esc(ev.name)}</b></nav>`;
+  return`${nav}
+  <div class="mb-4">
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-1.5">
+      <span class="inline-block px-3 py-0.5 rounded-full text-xs font-bold bg-white border border-[var(--ink)]">${esc(ev.date||"")}</span>
+      ${canManage?`<div class="flex items-center gap-2"><button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-slate-300 hover:bg-slate-50 cursor-pointer" onclick="editYouthEvent('${esc(cid)}','${esc(eid)}')">✏ Sửa sự kiện</button><button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 hover:bg-rose-100 cursor-pointer" style="color:var(--coral)" onclick="deleteYouthEvent('${esc(cid)}','${esc(eid)}')">🗑 Xóa sự kiện</button></div>`:""}
+    </div>
+    <h1 class="hand text-4xl sm:text-5xl leading-tight mb-1"><span class="ul">${esc(ev.name)}</span></h1>
+    ${ev.note?`<p class="text-sm opacity-85 whitespace-pre-line break-words leading-relaxed mt-2">${esc(ev.note)}</p>`:""}
+  </div>
+  ${insider?dropZoneHtml("ev-drop","ev-fi","ev-up","Thêm ảnh vào sự kiện"):""}
+  <div id="ev-gallery" class="grid grid-cols-2 sm:grid-cols-4 auto-rows-[150px] sm:auto-rows-[190px] grid-flow-dense gap-2.5 sm:gap-3">${ph.map((p,idx)=>{const canDel=canMod(cid)||(p.devId&&p.devId===devId);return`<div class="kyev-tile rounded-2xl overflow-hidden relative group bg-slate-200 shadow-sm cursor-zoom-in" data-ev-idx="${idx}"><img loading="lazy" src="${esc(opt(p.url,800))}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" data-many="${ph.length>=4?1:0}" onload="fitCollageTile(this)" alt="${esc(ev.name)}">${canDel?`<button type="button" class="absolute top-2 right-2 z-10 w-7 h-7 rounded-full bg-black/55 hover:bg-black/75 text-white text-xs border-0 cursor-pointer flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition" onclick="event.stopPropagation();delItem('photos','${esc(p.id)}','ảnh')" aria-label="Xóa ảnh">✕</button>`:""}</div>`}).join("")||`<p class="col-span-full text-center text-sm opacity-70 py-8">Chưa có ảnh nào trong sự kiện này.</p>`}</div>`;
+}
+
+function bindEvent(cid,eid){
+  const c=get("classes",cid),ev=(c?.events||[]).find(x=>x&&x.id===eid&&!x.trashed);
+  if(!c||c.trashed||!ev)return;
+  bindDropZone("#ev-drop","#ev-fi","#ev-up",files=>ups(files,cid,null,eid));
+  const ph=by("photos","classId",cid).filter(p=>p.eventId===eid);
+  $$("#ev-gallery .kyev-tile").forEach(tile=>{
+    const img=tile.querySelector("img");
+    if(img?.complete&&img.naturalWidth)fitCollageTile(img);
+    tile.onclick=e=>{if(e.target.closest("button"))return;openLightbox(ph,+tile.dataset.evIdx||0)};
+  });
+}
+
+window.goMe=cid=>{lastClassTab[cid]="members";tab="members";window.redraw();const el=$(`[data-mid="${store("me_"+cid)}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.animate([{transform:"scale(1.1)",background:"#ffd23f"},{transform:"scale(1)"}],{duration:700})}};
 
 /* ===== #022 – Burst like nâng cấp ===== */
 window.burst=b=>{
@@ -1081,7 +1263,40 @@ window.burst=b=>{
 };
 
 const SC=["#f3f9b5","#f8b4b9","#aef0d1","#cdb4f6","#e4f7b7"];
-const stk=(n,mod)=>{const h=[...n.id].reduce((a,c)=>a+c.charCodeAt(0),0);return`<div class="stk" style="--c:${SC[h%5]};--r:${(h%7)-3}deg"><p>${esc(n.text)}</p><span>– ${esc(n.author)}</span>${mod?`<button onclick="delItem('notes','${n.id}','lưu bút')">xóa</button>`:""}</div>`};
+const canEditNote=n=>!!n&&(isAdmin()||(n.devId&&n.devId===devId)||(n.memberId&&store("me_"+n.classId)===n.memberId));
+const canDelNote=n=>!!n&&(canEditNote(n)||canMod(n.classId));
+const stk=n=>{
+  const h=[...n.id].reduce((a,c)=>a+c.charCodeAt(0),0);
+  const ce=canEditNote(n),cd=canDelNote(n);
+  const act=(ce||cd)?`<div class="stk-act">${ce?`<button type="button" onclick="editNote('${esc(n.id)}')">sửa</button>`:""}${cd?`<button type="button" onclick="delItem('notes','${esc(n.id)}','lưu bút')">xóa</button>`:""}</div>`:"";
+  return`<div class="stk" style="--c:${SC[h%5]};--r:${(h%7)-3}deg">${act}<p class="whitespace-pre-line break-words">${esc(n.text)}</p><span>– ${esc(n.author)}${n.editedAt?`<small class="opacity-65 ml-1" style="font-size:11px;font-family:sans-serif">(đã sửa)</small>`:""}</span></div>`;
+};
+window.editNote=id=>{
+  const n=get("notes",id);
+  if(!canEditNote(n))return toastErr("Bạn không có quyền sửa lời nhắn này.");
+  sheet(`<h3 class="hand text-3xl mb-2">Sửa lưu bút</h3>
+    ${field("en-author","Tên bạn / thầy cô")}
+    <label class="block mb-3 text-sm font-bold">Nội dung lời nhắn<textarea id="en-text" class="inp mt-1 font-normal" rows="4" placeholder="Viết lời nhắn…"></textarea></label>
+    <button id="en-ok" type="button" class="btn sun w-full">Lưu thay đổi</button>`);
+  $("#en-author").value=n.author||"";
+  $("#en-text").value=n.text||"";
+  const btn=$("#en-ok");
+  btn.onclick=async()=>{
+    if(btn.disabled)return;
+    const prev=btn.innerHTML;btn.disabled=true;btn.textContent="Đang lưu...";
+    try{
+      const author=($("#en-author")?.value||"").trim();
+      const text=($("#en-text")?.value||"").trim();
+      if(!author||!text)return toastErr("Vui lòng nhập đầy đủ tên và nội dung.");
+      n.author=author;n.text=text;n.editedAt=Date.now();
+      await db.set("notes",n);
+      closeSheet();
+      toast("Đã cập nhật lưu bút ✔");
+      redraw?.();
+    }catch(e){toastErr(e?.message||"Không thể cập nhật lưu bút.")}
+    finally{if(btn.isConnected){btn.disabled=false;btn.innerHTML=prev}}
+  };
+};
 
 const getMyLikeKeys=cid=>{
   const keys=["dev:"+devId];
@@ -1128,22 +1343,25 @@ function memberTab(id){const ms=by("members","classId",id),cls=get("classes",id)
   return`<button class="btn sun w-full mb-3" onclick="newMember('${id}')">＋ Tạo trang cá nhân của bạn</button>
   <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">${ms.map(m=>{const ini=esc((m.name||"?").trim().charAt(0).toUpperCase()||"?");return`<a href="#/m/${m.id}" data-mid="${m.id}" class="block rounded-2xl bg-white p-2 pb-3 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow"><div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-slate-100">${m.avatar?`<img loading="lazy" src="${esc(opt(m.avatar,500))}" class="w-full h-full object-cover object-top" alt="${esc(m.name)}">`:`<div class="w-full h-full flex items-center justify-center bg-slate-100 text-slate-400 font-bold text-3xl select-none">${ini}</div>`}${cls?.ownerMemberId===m.id?`<span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold shadow-sm" style="background:var(--sun);color:var(--ink)">👑 Quản lý lớp</span>`:""}</div><div class="mt-2.5 text-center font-bold text-sm sm:text-base text-[var(--ink)] truncate">${esc(m.name)}</div></a>`}).join("")||"<p>Chưa có thành viên.</p>"}</div>`}
 
+function bindDropZone(dropSel,fileSel,upSel,onFiles){
+  const dr=$(dropSel),fi=$(fileSel);
+  if(!dr||!fi)return;
+  dr.onclick=e=>{if(!e.target.closest(upSel))fi.click()};
+  dr.ondrop=e=>{e.preventDefault();onFiles([...e.dataTransfer.files]);dr.classList.remove("is-over")};
+  dr.ondragenter=e=>{e.preventDefault();dr.classList.add("is-over")};
+  dr.ondragleave=()=>dr.classList.remove("is-over");
+  fi.onchange=()=>{onFiles([...fi.files]);fi.value=""};
+}
+
 function after(id){
-  const fi=$("#fi"),dr=$("#drop");
-  if(dr&&fi){
-    dr.onclick=e=>{if(!e.target.closest("#up"))fi.click()};
-    dr.ondrop=e=>{e.preventDefault();ups([...e.dataTransfer.files],id,null);dr.classList.remove("is-over")};
-    dr.ondragenter=e=>{e.preventDefault();dr.classList.add("is-over")};
-    dr.ondragleave=()=>dr.classList.remove("is-over");
-    fi.onchange=()=>{ups([...fi.files],id,null);fi.value=""};
-  }
+  bindDropZone("#drop","#fi","#up",files=>ups(files,id,null));
   bindGallery();bindMini()}
 
-async function ups(files,cid,mid){
+async function ups(files,cid,mid,eid=null){
   if(!files.length)return;
   if(!mid&&!isClassInsider(cid))return toastErr("Chỉ thành viên hoặc quản lý lớp mới có quyền thực hiện.");
   if(!mid&&!inClass(cid))return enterCode(cid);
-  const dr=$("#drop"),box=$("#up");if(!box)return;
+  const dr=$(eid?"#ev-drop":"#drop"),box=$(eid?"#ev-up":"#up");if(!box)return;
   box.innerHTML="";
   dr?.classList.add("is-uploading");
   let okCount=0,failCount=0,lastErr="";
@@ -1157,7 +1375,10 @@ async function ups(files,cid,mid){
           const bar=document.getElementById("kyup-bar-"+i),pct=document.getElementById("kyup-pct-"+i);
           if(bar)bar.style.transform=`scaleX(${p/100})`;if(pct)pct.textContent=Math.round(p)+"%";
         }});
-        await db.set("photos",{id:uid(),classId:cid,memberId:mid,url:u,hearts:0});
+        const rec=eid
+          ?{id:uid(),classId:cid,memberId:null,eventId:eid,url:u,hearts:0,likedBy:[],likeLog:[],createdAt:Date.now(),devId}
+          :{id:uid(),classId:cid,memberId:mid,url:u,hearts:0};
+        await db.set("photos",rec);
         okCount++;
         li.classList.add("done");const pct=document.getElementById("kyup-pct-"+i);if(pct)pct.textContent="✔";
       }catch(e){
@@ -1174,17 +1395,17 @@ async function ups(files,cid,mid){
   }
   if(okCount>0&&failCount===0){
     toast(`Đã tải ${okCount} ảnh ✔`);
-    mid?route():redraw();
+    (mid||eid)?route():redraw();
   }else if(okCount>0){
     toastErr(`Đã tải ${okCount} ảnh, lỗi ${failCount} ảnh: ${lastErr}`);
-    mid?route():redraw();
+    (mid||eid)?route():redraw();
   }else{
     toastErr(lastErr||"Tải ảnh thất bại");
   }
 }
 
 window.addVideo=async cid=>{if(!isClassInsider(cid))return toastErr("Chỉ thành viên hoặc quản lý lớp mới có quyền thực hiện.");if(!inClass(cid))return enterCode(cid);const u=v("vu");if(!embed(u))return toast("Link video không hợp lệ");await db.set("videos",{id:uid(),classId:cid,url:u});redraw()};
-window.addNote=async(cid,b)=>{if(!isClassInsider(cid))return toastErr("Chỉ thành viên hoặc quản lý lớp mới có quyền thực hiện.");if(!inClass(cid))return enterCode(cid);const a=v("gn"),t=v("gt");if(!a||!t)return toast("Nhập tên và lời nhắn");b.classList.add("fly");await new Promise(r=>setTimeout(r,700));await db.set("notes",{id:uid(),classId:cid,author:a,text:t,ts:Date.now()});redraw()};
+window.addNote=async(cid,b)=>{if(!isClassInsider(cid))return toastErr("Chỉ thành viên hoặc quản lý lớp mới có quyền thực hiện.");if(!inClass(cid))return enterCode(cid);const a=v("gn"),t=v("gt");if(!a||!t)return toast("Nhập tên và lời nhắn");b.classList.add("fly");await new Promise(r=>setTimeout(r,700));await db.set("notes",{id:uid(),classId:cid,author:a,text:t,ts:Date.now(),devId,memberId:store("me_"+cid)||null});redraw()};
 
 /* ===== #061 – Lightbox toàn màn hình ===== */
 function bindGallery(){
@@ -1209,8 +1430,8 @@ function bindGallery(){
         totEl.textContent=by("photos","memberId",p.memberId).reduce((sum,ph)=>sum+(Number(ph.hearts)||0),0);
       }
       const clsTotEl=document.getElementById("class-total-hearts");
-      if(clsTotEl&&!p.memberId){
-        clsTotEl.textContent=by("photos","classId",p.classId).filter(ph=>!ph.memberId).reduce((sum,ph)=>sum+(Number(ph.hearts)||0),0);
+      if(clsTotEl&&!p.memberId&&!p.eventId){
+        clsTotEl.textContent=by("photos","classId",p.classId).filter(ph=>!ph.memberId&&!ph.eventId).reduce((sum,ph)=>sum+(Number(ph.hearts)||0),0);
       }
     };
     try{
@@ -2007,6 +2228,237 @@ window.editMember=id=>{const m=get("members",id);if(!m)return;
     isPin:true,rec:m,col:"members",plainKey:"pin",hashKey:"pinHash",okMsg:"Đã đổi mã PIN cá nhân ✔"
   }));};
 
+/* ============ HỖ TRỢ & HDSD ============ */
+const DEFAULT_SUPPORT_TEXT=[
+  "Cần tạo trường mới, khôi phục ảnh/lớp đã xóa hoặc hỗ trợ kỹ thuật?",
+  "👉 Liên hệ Admin qua Zalo: [nhấn vào đây](https://zalo.me/)",
+  "(Admin vào mục Quản trị để cập nhật link Zalo / Facebook thật của bạn)"
+].join("\n");
+
+const DEFAULT_GUIDE_TEXT=[
+  "**1. Tạo Trường học**",
+  "• Chỉ Admin mới có quyền tạo Trường. Nếu chưa thấy trường của bạn ở Trang chủ, hãy liên hệ Admin ở mục Hỗ trợ phía trên để được thêm.",
+  "",
+  "**2. Tạo Lớp mới & Mã lớp 5 số**",
+  "• Vào đúng Trường của bạn → bấm **＋ Tạo lớp mới**, điền tên lớp, niên khóa, ghi chú và đặt **Mật khẩu quản lý lớp**.",
+  "• Hệ thống tự tạo **Mã lớp 5 số** kèm **Link mời / Mã QR** để gửi cho các bạn trong lớp.",
+  "",
+  "**3. Nhập Mã lớp & Ghi nhớ 12 giờ**",
+  "• Thành viên cần nhập đúng **Mã lớp 5 số** (hoặc mở qua Link mời) để tạo trang riêng, tải ảnh/video lớp và viết lưu bút.",
+  "• Mã lớp được tự động ghi nhớ trong **12 giờ**; sau khi hết 12 giờ hệ thống sẽ yêu cầu nhập lại mã lớp.",
+  "",
+  "**4. Tạo trang cá nhân & Mã PIN**",
+  "• Vào tab **Thành viên** → bấm **＋ Tạo trang cá nhân của bạn**, điền tên, ghi chú, ảnh đại diện, mã lớp và đặt **Mã PIN (4–6 số)**.",
+  "• Dùng Mã PIN ở nút **🔒 Đây là trang của tôi** để đăng nhập lại khi đổi thiết bị, sửa hồ sơ, đổi PIN, tải/xóa ảnh riêng và xem danh sách người đã thả tim.",
+  "",
+  "**5. Quản lý lớp, Chuyển quyền & Xóa lớp**",
+  "• Người tạo lớp (hoặc người được chuyển quyền) bấm **⚙ Quản lý lớp** để xem/đổi mã lớp, sửa ảnh bìa, ghi chú, đổi mật khẩu hoặc chuyển quyền cho thành viên khác.",
+  "• Khi bấm **Xóa lớp**, hệ thống gửi biểu quyết bắt buộc đến tất cả thành viên; cần **tối thiểu 60% thành viên đồng ý** thì lớp mới được xóa.",
+  "",
+  "**6. Xem ảnh & Đăng Video**",
+  "• Bấm vào bất kỳ ảnh nào (kể cả ảnh bìa lớp và ảnh đại diện) để phóng to và kéo xem mọi góc.",
+  "• Khi thêm Video lớp, nên dùng link **YouTube (chế độ Không công khai)** để phát mượt trên cả điện thoại và máy tính."
+].join("\n");
+
+function renderRichHelp(text){
+  const s=esc(text??"");
+  const links=[];
+  const withLinks=s.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g,(m,label,url)=>{
+    const u=url.trim();
+    if(!/^(https?:\/\/|mailto:|tel:)/i.test(u))return m;
+    const boldLabel=label.replace(/\*\*([^*\n]+)\*\*/g,"<strong>$1</strong>");
+    const i=links.push(`<a href="${u}" target="_blank" rel="noopener noreferrer" class="kyhelp-link">${boldLabel}</a>`)-1;
+    return `\u0000L${i}\u0000`;
+  });
+  const withBold=withLinks.replace(/\*\*([^*\n]+)\*\*/g,"<strong>$1</strong>");
+  return withBold.replace(/\u0000L(\d+)\u0000/g,(_,i)=>links[+i]||"");
+}
+
+function renderHelpWidget(){
+  const btn=$("#kyhelp-btn"),box=$("#kyhelp-box"),supBody=$("#kyhelp-sup-body"),guideBody=$("#kyhelp-guide-body"),admBtn=$("#kyhelp-adm");
+  if(!btn||!box)return;
+  const c=cfg();
+  const sup=(c.supportText&&String(c.supportText).trim())?c.supportText:DEFAULT_SUPPORT_TEXT;
+  const guide=(c.guideText&&String(c.guideText).trim())?c.guideText:DEFAULT_GUIDE_TEXT;
+  if(supBody)supBody.innerHTML=renderRichHelp(sup);
+  if(guideBody)guideBody.innerHTML=renderRichHelp(guide);
+  if(admBtn)admBtn.style.display=isAdmin()?"grid":"none";
+  if(!box.dataset.bound){
+    box.dataset.bound="1";
+    const closeBtn=$("#kyhelp-close");
+    const setOpen=open=>{
+      box.classList.toggle("open",open);
+      btn.setAttribute("aria-expanded",open?"true":"false");
+    };
+    btn.onclick=e=>{e.stopPropagation();setOpen(!box.classList.contains("open"))};
+    if(closeBtn)closeBtn.onclick=()=>setOpen(false);
+    if(admBtn)admBtn.onclick=()=>{setOpen(false);location.hash="#/admin";setTimeout(()=>$("#ad-support")?.scrollIntoView({behavior:"smooth",block:"center"}),120)};
+    document.addEventListener("click",e=>{
+      if(!box.classList.contains("open"))return;
+      if(box.contains(e.target)||btn.contains(e.target))return;
+      setOpen(false);
+    });
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&box.classList.contains("open"))setOpen(false)});
+  }
+}
+
+window.openInsertLink=targetId=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
+  const ta=document.getElementById(targetId);
+  if(!ta)return;
+  const start=typeof ta.selectionStart==="number"?ta.selectionStart:ta.value.length;
+  const end=typeof ta.selectionEnd==="number"?ta.selectionEnd:start;
+  const selText=ta.value.slice(start,end);
+  sheet(`<h3 class="hand text-3xl mb-2">🔗 Chèn link ẩn</h3>
+    ${field("il-label","Chữ hiển thị","VD: nhấn vào đây")}
+    ${field("il-url","Đường link ẩn","VD: https://zalo.me/0912345678")}
+    <p id="il-err" class="text-sm font-bold mb-2 hidden" style="color:var(--coral)"></p>
+    <div class="flex gap-2">
+      <button id="il-cancel" type="button" class="btn ghost flex-1">Hủy</button>
+      <button id="il-ok" type="button" class="btn sun flex-1">Chèn</button>
+    </div>`);
+  const lblEl=$("#il-label"),urlEl=$("#il-url"),errEl=$("#il-err");
+  if(lblEl&&selText)lblEl.value=selText;
+  $("#il-cancel").onclick=closeSheet;
+  const doInsert=()=>{
+    if(errEl){errEl.textContent="";errEl.classList.add("hidden")}
+    const label=(lblEl?.value||"").trim();
+    let url=(urlEl?.value||"").trim();
+    if(!label||!url){
+      if(errEl){errEl.textContent="Vui lòng nhập đủ chữ hiển thị và đường link.";errEl.classList.remove("hidden")}
+      return;
+    }
+    if(/^(javascript|data|vbscript):/i.test(url)){
+      if(errEl){errEl.textContent="Đường link không hợp lệ.";errEl.classList.remove("hidden")}
+      return;
+    }
+    if(!/^(https?:\/\/|mailto:|tel:)/i.test(url))url="https://"+url;
+    const snippet=`[${label}](${url})`;
+    const liveTa=document.getElementById(targetId);
+    if(liveTa){
+      liveTa.value=liveTa.value.slice(0,start)+snippet+liveTa.value.slice(end);
+      closeSheet();
+      liveTa.focus();
+      try{liveTa.setSelectionRange(start+snippet.length,start+snippet.length)}catch{}
+    }else closeSheet();
+  };
+  $("#il-ok").onclick=doInsert;
+  urlEl?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doInsert()}});
+};
+
+window.saveHelpCfg=async btn=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
+  if(btn?.disabled)return;
+  const prev=btn?btn.innerHTML:"";
+  if(btn){btn.disabled=true;btn.textContent="Đang lưu..."}
+  try{
+    const c=cfg();
+    c.id=c.id||"cfg";
+    c.supportText=($("#ad-support")?.value??"").trim();
+    c.guideText=($("#ad-guide")?.value??"").trim();
+    await db.set("settings",c);
+    renderHelpWidget();
+    toast("Đã lưu cấu hình Hỗ Trợ & HDSD ✔");
+  }catch(e){toastErr(e?.message||"Không thể lưu cấu hình Hỗ Trợ & HDSD.")}
+  finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
+};
+
+window.resetGuideCfg=()=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
+  const el=$("#ad-guide");
+  if(el){el.value=DEFAULT_GUIDE_TEXT;toast("Đã điền lại HDSD mặc định (bấm Lưu để áp dụng)")}
+};
+
+function applyHomeBg(isHome){
+  const el=document.getElementById("kyhome-bg"),appEl=$("#app");
+  if(!el)return;
+  const bg=(cfg().homeBg||"").trim(),tone=cfg().homeBgTone||"light";
+  const valid=bg&&(/^(https?:\/\/|data:image\/)/i.test(bg));
+  if(isHome&&valid){
+    const isGif=/\.gif(\?|$)/i.test(bg)||/^data:image\/gif/i.test(bg);
+    const url=(isGif?bg:opt(bg,1600)).replace(/[\r\n]/g,"").replace(/"/g,"%22");
+    el.style.display="block";
+    el.style.backgroundImage=`url("${url}")`;
+    const safeTone=["light","dark","none"].includes(tone)?tone:"light";
+    el.setAttribute("data-tone",safeTone);
+    appEl?.classList.toggle("kyhome-dark",safeTone==="dark");
+  }else{
+    el.style.display="none";
+    el.style.backgroundImage="";
+    el.removeAttribute("data-tone");
+    appEl?.classList.remove("kyhome-dark");
+  }
+}
+
+async function uploadBgFile(file){
+  if(!file)throw new Error("Chưa chọn file ảnh.");
+  if(!file.size)throw new Error("File ảnh bị rỗng (0 byte).");
+  const isGif=file.type==="image/gif"||/\.gif$/i.test(file.name||"");
+  if(!isGif)return await uploadImage(file);
+  if(file.size>10*1024*1024)throw new Error("Ảnh GIF quá lớn (tối đa 10MB).");
+  if(!CL){
+    return await new Promise((res,rej)=>{
+      const r=new FileReader();
+      r.onload=()=>r.result?res(r.result):rej(new Error("Không đọc được file GIF."));
+      r.onerror=()=>rej(new Error("Lỗi đọc file GIF trên trình duyệt."));
+      r.readAsDataURL(file);
+    });
+  }
+  const fd=new FormData();
+  fd.append("file",file,file.name||"bg.gif");
+  fd.append("upload_preset",CONFIG.uploadPreset);
+  const resp=await fetch(`https://api.cloudinary.com/v1_1/${CONFIG.cloudName}/image/upload`,{method:"POST",body:fd});
+  const data=await resp.json().catch(()=>null);
+  if(resp.ok&&data?.secure_url)return data.secure_url;
+  const msg=data?.error?.message||"Tải ảnh GIF lên Cloudinary thất bại.";
+  if(/upload preset/i.test(msg))throw new Error(`Lỗi Cloudinary: Preset "${CONFIG.uploadPreset}" chưa tồn tại hoặc chưa bật Unsigned trên cloud "${CONFIG.cloudName}".`);
+  if(/cloud_name/i.test(msg))throw new Error(`Lỗi Cloudinary: Sai cloudName "${CONFIG.cloudName}".`);
+  throw new Error(msg);
+}
+
+window.saveHomeBg=async btn=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
+  if(btn?.disabled)return;
+  const prev=btn?btn.innerHTML:"";
+  if(btn){btn.disabled=true;btn.textContent="Đang tải..."}
+  try{
+    const f=$("#ad-bg-file")?.files?.[0];
+    let url=($("#ad-bg-url")?.value||"").trim();
+    const tone=$("#ad-bg-tone")?.value||"light";
+    if(f){
+      url=await uploadBgFile(f);
+    }else{
+      if(!url)return toastErr("Vui lòng chọn file ảnh/GIF hoặc dán đường link.");
+      if(!/^(https?:\/\/|data:image\/)/i.test(url))return toastErr("Đường link ảnh phải bắt đầu bằng https:// hoặc http://.");
+    }
+    if(btn)btn.textContent="Đang lưu...";
+    const c=cfg();
+    c.id=c.id||"cfg";
+    c.homeBg=url;
+    c.homeBgTone=["light","dark","none"].includes(tone)?tone:"light";
+    await db.set("settings",c);
+    toast("Đã cập nhật ảnh nền Trang chủ ✔");
+    window.route();
+  }catch(e){toastErr(e?.message||"Không thể lưu ảnh nền Trang chủ.")}
+  finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
+};
+
+window.clearHomeBg=async btn=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
+  if(btn?.disabled)return;
+  const prev=btn?btn.innerHTML:"";
+  if(btn){btn.disabled=true;btn.textContent="Đang xóa..."}
+  try{
+    const c=cfg();
+    c.id=c.id||"cfg";
+    delete c.homeBg;delete c.homeBgTone;
+    await db.set("settings",c);
+    toast("Đã khôi phục nền Trang chủ mặc định ✔");
+    window.route();
+  }catch(e){toastErr(e?.message||"Không thể khôi phục nền mặc định.")}
+  finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
+};
+
 /* ============ ADMIN ============ */
 function adminPage(){
   if(!isAdmin())return`${crumbs([["Trang chủ","#/"],["Admin"]])}${head("Quản trị")}<div class="card p-4 text-center"><p class="text-sm opacity-75 mb-3">Chỉ tài khoản Google quản trị mới có quyền truy cập.</p><button type="button" class="btn w-full" onclick="adLogin()">🔐 Đăng nhập bằng Google (Admin)</button></div>`;
@@ -2100,6 +2552,42 @@ function adminPage(){
   <div class="card p-3 mb-4"><b>Giới hạn lớp / thiết bị</b><div class="flex gap-2 mt-2"><input id="lim" type="number" min="1" class="inp" value="${cfg().limit}"><button class="btn" onclick="setLim()">Lưu</button></div><button class="btn ghost text-sm mt-2" onclick="resetDev()">Mở khóa thiết bị này</button></div>
   <div class="card p-3 mb-4"><b>Trường học</b>${activeSchools.map(s=>`<div class="flex justify-between py-1"><span>${esc(s.name)}</span><span><button class="underline text-sm" onclick="editSchool('${s.id}')">sửa</button> <button class="underline text-sm" onclick="delSchool('${s.id}')">xóa</button></span></div>`).join("")}<button class="btn sun mt-2" onclick="editSchool()">＋ Thêm trường</button></div>
   <div class="card p-3 mb-4"><b>Lớp</b>${activeClasses.map(c=>`<div class="flex justify-between py-1"><a href="#/c/${c.id}" class="underline">${esc(c.name)} · ${esc(c.year)} · mã ${c.code}</a><button class="underline text-sm" onclick="confirmDel('${esc(c.name)}',async()=>{await purgeClass('${c.id}');route()})">xóa</button></div>`).join("")}</div>
+  <div class="card p-3 mb-4">
+    <b class="block mb-2.5">💬 Cấu hình Hỗ Trợ & HDSD</b>
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <label for="ad-support" class="text-xs font-bold">Nội dung Mục Hỗ Trợ (phía trên)</label>
+      <button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer" onclick="openInsertLink('ad-support')">🔗 Chèn link ẩn</button>
+    </div>
+    <textarea id="ad-support" rows="4" class="inp mb-3 font-normal text-sm">${esc(cfg().supportText??DEFAULT_SUPPORT_TEXT)}</textarea>
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <label for="ad-guide" class="text-xs font-bold">Nội dung Mục Hướng Dẫn Sử Dụng (phía dưới)</label>
+      <button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer" onclick="openInsertLink('ad-guide')">🔗 Chèn link ẩn</button>
+    </div>
+    <textarea id="ad-guide" rows="8" class="inp mb-2 font-normal text-sm">${esc(cfg().guideText??DEFAULT_GUIDE_TEXT)}</textarea>
+    <p class="text-[11px] opacity-70 mb-3">Mẹo: Gõ [nhấn vào đây](https://...) để tạo chữ xanh gạch dưới gắn link, hoặc bấm nút "🔗 Chèn link ẩn".</p>
+    <div class="flex gap-2 flex-wrap">
+      <button type="button" class="btn sun text-sm flex-1" onclick="saveHelpCfg(this)">💾 Lưu Hỗ Trợ & HDSD</button>
+      <button type="button" class="btn ghost text-sm" onclick="resetGuideCfg()">↺ Khôi phục HDSD mặc định</button>
+    </div>
+  </div>
+  ${(()=>{const bg=(cfg().homeBg||"").trim(),tone=cfg().homeBgTone||"light",prevUrl=(/\.gif(\?|$)/i.test(bg)||/^data:image\/gif/i.test(bg))?bg:opt(bg,600);return`<div class="card p-3 mb-4">
+    <b class="block mb-2.5">🖼 Ảnh nền Trang chủ (Home)</b>
+    ${bg?`<img src="${esc(prevUrl)}" class="h-32 w-full object-cover rounded-xl border border-slate-200 mb-3" alt="Ảnh nền Trang chủ">`:`<p class="text-xs opacity-70 mb-3">Đang sử dụng nền mặc định.</p>`}
+    <label class="block mb-2 text-xs font-bold">Cách 1 – Tải ảnh/GIF từ máy<input id="ad-bg-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.gif" class="inp mt-1 font-normal text-sm"></label>
+    <p class="text-[11px] opacity-70 mb-3">Hỗ trợ JPG, PNG, WebP và ảnh động GIF (≤ 10MB).</p>
+    <label class="block mb-3 text-xs font-bold">Cách 2 – Hoặc dán link ảnh/GIF trực tiếp<input id="ad-bg-url" type="url" placeholder="https://.../nen-home.gif" value="${esc(bg)}" class="inp mt-1 font-normal text-sm"></label>
+    <label class="block mb-3 text-xs font-bold">Lớp phủ dễ đọc chữ
+      <select id="ad-bg-tone" class="inp mt-1 font-normal text-sm">
+        <option value="light" ${tone==="light"?"selected":""}>Phủ sáng nhẹ (hợp chữ tối mặc định)</option>
+        <option value="dark" ${tone==="dark"?"selected":""}>Phủ tối nhẹ (tự đổi chữ Home sang màu trắng)</option>
+        <option value="none" ${tone==="none"?"selected":""}>Không phủ (giữ nguyên màu ảnh gốc)</option>
+      </select>
+    </label>
+    <div class="flex gap-2 flex-wrap">
+      <button type="button" class="btn sun text-sm flex-1" onclick="saveHomeBg(this)">💾 Lưu ảnh nền Home</button>
+      ${bg?`<button type="button" class="btn ghost text-sm" onclick="clearHomeBg(this)">🗑 Xóa ảnh nền (về mặc định)</button>`:""}
+    </div>
+  </div>`})()}
   <button type="button" class="btn ghost" onclick="adLogout()">Đăng xuất</button>`}
 
 // Animate storage bar on render
@@ -2223,10 +2711,12 @@ window.route=async function(){
 
 /* ============ KHỞI ĐỘNG ============ */
 await db.load();
+renderHelpWidget();
+applyHomeBg(!location.hash.replace(/^#\/?/,"").split("/")[0]);
 const q=new URLSearchParams(location.search);
 if(q.get("lop")&&isActive(get("classes",q.get("lop")))){
   const cid=q.get("lop"),code=q.get("code")||"";
-  history.replaceState(null,"",location.pathname+"#/c/"+cid);tab=1;await window.route();
+  history.replaceState(null,"",location.pathname+"#/c/"+cid);lastClassTab[cid]="members";tab="members";await window.route();
   if(code&&String(get("classes",cid)?.code??"").trim()===String(code).trim()){saveClassAuth(cid,code);$("#class-auth-badge")?.classList.remove("hidden")}
   setTimeout(()=>newMember(cid,code),400);
 } else window.route();
