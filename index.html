@@ -112,6 +112,8 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--sky);color:var(--i
 .kymp-seek{flex:1;height:18px;cursor:pointer;min-width:50px;max-width:70px;display:flex;align-items:center}
 .kymp-track{position:relative;width:100%;height:4px;border-radius:3px;background:rgba(29,42,74,.18);overflow:hidden}
 .kymp-fill{position:absolute;left:0;top:0;bottom:0;background:var(--coral);border-radius:3px;width:0;transition:width .3s linear}
+#mp-hint{position:fixed;right:8px;bottom:64px;z-index:51;display:none;padding:5px 11px;border-radius:999px;background:rgba(29,42,74,.88);color:#fff;font-size:11px;font-weight:700;line-height:1.2;box-shadow:0 6px 16px rgba(29,42,74,.28);pointer-events:auto;cursor:pointer;white-space:nowrap;animation:kyhint-pulse 1.8s ease-in-out infinite}
+@keyframes kyhint-pulse{0%,100%{transform:translateY(0);opacity:.95}50%{transform:translateY(-2px);opacity:1}}
 
 /* ===== #429 – Search combobox ===== */
 .kysrc{position:relative}
@@ -318,6 +320,7 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--sky);color:var(--i
 <div id="app" class="max-w-3xl mx-auto px-4 pt-4"></div>
 
 <!-- ===== #474 – Music Player nâng cấp ===== -->
+<div id="mp-hint" role="button" tabindex="0" aria-label="Chạm để bật nhạc">🎵 Chạm bất kỳ đâu để bật nhạc</div>
 <div id="mp">
   <button id="mpv" aria-label="Phát/dừng nhạc" style="background:none;border:0;padding:0;cursor:pointer">
     <div class="kymp-art">
@@ -366,7 +369,7 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--sky);color:var(--i
     </div>
   </div>
 </div>
-<audio id="au" loop></audio>
+<audio id="au" loop preload="metadata"></audio>
 <div id="modal"></div><div id="toast" class="fixed top-3 left-1/2 -translate-x-1/2 z-[80]"></div>
 
 <script type="module">
@@ -383,7 +386,7 @@ const CONFIG={
  },
  adminEmail:"tain3028@gmail.com",
  domain:"kiniemhocsinh.io.vn",
- tracks:[{n:"năm tháng đó",u:"https://cdn.jsdelivr.net/gh/locnguyen55555/Kho-nhac-mp3@main/Namthangdo.mp3"},{n:"Năm tháng trôi qua",u:"https://cdn.jsdelivr.net/gh/locnguyen55555/Kho-nhac-mp3@main/Namthangtroiquaa.mp3"},{n:"Kỷ niệm 3",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3"}]
+ tracks:[{n:"Kỷ niệm 1",u:"https://cdn.jsdelivr.net/gh/locnguyen55555/Kho-nhac-mp3@main/Namthangtroiquaa.mp3"},{n:"Kỷ niệm 2",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3"},{n:"Kỷ niệm 3",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3"}]
 };
 const FB=typeof CONFIG.firebaseConfig==="object", CL=!CONFIG.cloudName.startsWith("[");
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -552,24 +555,82 @@ async function cropSquare(file,size=256){
 }
 
 /* ============ #474 – NHẠC NỀN NÂNG CẤP ============ */
-const au=$("#au"),sel=$("#mps");let ti=0,started=false,seekDrag=false;
+const au=$("#au"),sel=$("#mps"),mpHint=$("#mp-hint");
+let ti=0,started=false,seekDrag=false,userPaused=false,unlocked=false;
+au.preload="metadata";
+au.volume=.35;
 sel.innerHTML=CONFIG.tracks.map((t,i)=>`<option value="${i}">${esc(t.n)}</option>`).join("");
-const setTrack=(i,u)=>{ti=i;au.src=u||CONFIG.tracks[i].u;$("#mptitle").textContent=CONFIG.tracks[i]?.n||"";if(started)au.play().catch(()=>{})};
+const showMpHint=()=>{if(mpHint&&!userPaused&&au.paused)mpHint.style.display="block"};
+const hideMpHint=()=>{if(mpHint)mpHint.style.display="none"};
 const vinSpin=()=>{const v=$("#mpvinyl");v.classList.toggle("kymp-spin",!au.paused);$("#mp").classList.toggle("kymp-playing",!au.paused)};
-au.onplay=au.onpause=vinSpin;
+const setTrack=(i,u,forcePlay=false)=>{
+  ti=i;
+  const nextSrc=u||CONFIG.tracks[i]?.u||"";
+  if(nextSrc&&au.src!==nextSrc)au.src=nextSrc;
+  $("#mptitle").textContent=CONFIG.tracks[i]?.n||"";
+  $("#mpfill").style.width="0%";
+  if(forcePlay||(!userPaused&&(unlocked||started)))au.play().catch(()=>{});
+};
+const UNLOCK_EVTS=["click","touchstart","pointerdown","keydown"];
+function removeUnlockListeners(){UNLOCK_EVTS.forEach(ev=>window.removeEventListener(ev,onUnlockEvent,true))}
+function unlockAndPlay(){
+  if(userPaused||unlocked||!au.paused)return;
+  if(document.getElementById("kyvlb-overlay"))return;
+  if(!au.src&&CONFIG.tracks?.length)au.src=CONFIG.tracks[0].u;
+  if(!au.src)return;
+  const pr=au.play();
+  if(pr&&typeof pr.then==="function"){
+    pr.then(()=>{
+      unlocked=true;started=true;
+      hideMpHint();
+      removeUnlockListeners();
+    }).catch(()=>{showMpHint()});
+  }else{
+    unlocked=true;started=true;
+    hideMpHint();
+    removeUnlockListeners();
+  }
+}
+function onUnlockEvent(e){
+  if(e.target?.closest?.("#mp"))return;
+  unlockAndPlay();
+}
+au.addEventListener("play",()=>{
+  vinSpin();
+  unlocked=true;started=true;
+  hideMpHint();
+  removeUnlockListeners();
+});
+au.addEventListener("pause",vinSpin);
 // Seek bar
-au.ontimeupdate=()=>{if(!seekDrag&&au.duration){$("#mpfill").style.width=(au.currentTime/au.duration*100)+"%"}};
+au.addEventListener("timeupdate",()=>{if(!seekDrag&&au.duration){$("#mpfill").style.width=(au.currentTime/au.duration*100)+"%"}});
 const mpseek=$("#mpseek");
 mpseek.addEventListener("pointerdown",e=>{seekDrag=true;mpseek.setPointerCapture(e.pointerId);const r=mpseek.getBoundingClientRect();if(au.duration)au.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*au.duration});
 mpseek.addEventListener("pointermove",e=>{if(!seekDrag)return;const r=mpseek.getBoundingClientRect();if(au.duration)au.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*au.duration});
 mpseek.addEventListener("pointerup",()=>{seekDrag=false});
-setTrack(0);
-$("#mpv").onclick=()=>{started=true;au.paused?au.play():au.pause()};
-$("#mpn").onclick=()=>{started=true;sel.value=(ti+1)%CONFIG.tracks.length;setTrack(+sel.value)};
-sel.onchange=()=>setTrack(+sel.value);
+if(CONFIG.tracks?.length){au.src=CONFIG.tracks[0].u;$("#mptitle").textContent=CONFIG.tracks[0].n||""}
+$("#mpv").onclick=()=>{
+  if(au.paused){
+    userPaused=false;started=true;
+    if(!au.src&&CONFIG.tracks?.length)au.src=CONFIG.tracks[0].u;
+    const pr=au.play();
+    if(pr&&typeof pr.catch==="function")pr.catch(()=>{});
+  }else{
+    userPaused=true;unlocked=true;
+    hideMpHint();
+    removeUnlockListeners();
+    au.pause();
+  }
+};
+$("#mpn").onclick=()=>{userPaused=false;started=true;sel.value=(ti+1)%CONFIG.tracks.length;setTrack(+sel.value,null,true)};
+sel.onchange=()=>{userPaused=false;started=true;setTrack(+sel.value,null,true)};
 $("#mpm").onclick=()=>{au.muted=!au.muted;$("#mpm").textContent=au.muted?"🔇":"🔊"};
-const first=()=>{if(!started){started=true;au.volume=.35;au.play().catch(()=>{started=false})}["touchstart","scroll","click"].forEach(e=>removeEventListener(e,first))};
-["touchstart","scroll","click"].forEach(e=>addEventListener(e,first,{passive:true}));
+if(mpHint){
+  mpHint.onclick=e=>{e.stopPropagation();unlockAndPlay()};
+  mpHint.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();unlockAndPlay()}};
+}
+UNLOCK_EVTS.forEach(ev=>window.addEventListener(ev,onUnlockEvent,{capture:true,passive:true}));
+unlockAndPlay();
 
 /* ============ THIẾT BỊ ============ */
 const fp=await sha([navigator.userAgent,screen.width,screen.height,navigator.language,new Date().getTimezoneOffset()].join("|"));
