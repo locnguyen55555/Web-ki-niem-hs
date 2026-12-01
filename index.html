@@ -371,11 +371,11 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--sky);color:var(--i
   </div>
   <div class="kyhelp-bd">
     <div class="kyhelp-sec kyhelp-sup">
-      <div class="kyhelp-sec-t">💬 THÔNG TIN HỖ TRỢ</div>
+      <div class="kyhelp-sec-t">THÔNG TIN HỖ TRỢ</div>
       <div id="kyhelp-sup-body" class="kyhelp-txt"></div>
     </div>
     <div class="kyhelp-sec kyhelp-guide">
-      <div class="kyhelp-sec-t">📖 HƯỚNG DẪN SỬ DỤNG</div>
+      <div class="kyhelp-sec-t">HƯỚNG DẪN SỬ DỤNG</div>
       <div id="kyhelp-guide-body" class="kyhelp-txt"></div>
     </div>
   </div>
@@ -397,7 +397,7 @@ const CONFIG={
  },
  adminEmail:"tain3028@gmail.com",
  domain:"kiniemhocsinh.io.vn",
- tracks:[{n:"Kỷ niệm 1",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"},{n:"Kỷ niệm 2",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3"},{n:"Kỷ niệm 3",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3"}]
+ tracks:[{n:"Nâm tháng đó",u:"https://cdn.jsdelivr.net/gh/locnguyen55555/Kho-nhac-mp3@main/Namthangdo.mp3"},{n:"Tháng năm không quên",u:"https://cdn.jsdelivr.net/gh/locnguyen55555/Kho-nhac-mp3@main/Thangnamkhongquen.mp3"},{n:"Nụ cười 18-20",u:"https://cdn.jsdelivr.net/gh/locnguyen55555/Kho-nhac-mp3@main/snaptik.vn_7638387562016410888.mp3"}]
 };
 const FB=typeof CONFIG.firebaseConfig==="object", CL=!CONFIG.cloudName.startsWith("[");
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -1400,7 +1400,7 @@ window.editYouthEvent=(cid,eid)=>{
       ev.name=name;ev.date=date;ev.note=note;ev.cover=cover;ev.editedAt=Date.now();
       await db.set("classes",c);
       closeSheet();
-      toast("Đã cập nhật sự kiện ✔");
+      toast("Đã cập nhật sự kiện");
       window.route();
     }catch(e){showErr(e?.message||"Không thể cập nhật sự kiện.")}
     finally{if(btn.isConnected){btn.disabled=false;btn.innerHTML=prev}}
@@ -1416,7 +1416,7 @@ window.deleteYouthEvent=(cid,eid)=>{
     await db.set("classes",c);
     lastClassTab[cid]="youth";tab="youth";
     location.hash="#/c/"+cid;
-    toast("Đã xóa sự kiện ✔");
+    toast("Đã xóa sự kiện");
     return false;
   });
 };
@@ -1520,7 +1520,7 @@ window.editNote=id=>{
       n.author=author;n.text=text;n.editedAt=Date.now();
       await db.set("notes",n);
       closeSheet();
-      toast("Đã cập nhật lưu bút ✔");
+      toast("Đã cập nhật lưu bút");
       redraw?.();
     }catch(e){toastErr(e?.message||"Không thể cập nhật lưu bút.")}
     finally{if(btn.isConnected){btn.disabled=false;btn.innerHTML=prev}}
@@ -1609,7 +1609,7 @@ window.delItem=(c,id,l)=>{
       if(useModQuota&&qBefore?.limited){
         toast(`Đã xóa ảnh ✔ (Còn ${Math.max(0,qBefore.remaining-1)}/${qBefore.maxCount} lượt xóa trong ${qBefore.windowHours} giờ)`);
       }else{
-        toast("Đã xóa khỏi trang web ✔");
+        toast("Đã xóa khỏi trang web");
       }
       return false;
     }
@@ -1620,7 +1620,7 @@ window.delItem=(c,id,l)=>{
       const nextItem={...fresh,trashed:true,trashedAt:Date.now(),trashedBy:getTrashActorLabel(fresh.classId,fresh)};
       await db.set(c,nextItem);
       redraw?.();window.route();
-      toast("Đã chuyển vào Thùng rác ✔");
+      toast("Đã chuyển vào Thùng rác");
       return false;
     }
     await db.del(c,id);redraw?.();window.route();
@@ -1705,7 +1705,7 @@ async function ups(files,cid,mid,eid=null){
   }
   const skipNote=skipped?` (bỏ qua ${skipped} ảnh vượt giới hạn ${lim} ảnh)`:"";
   if(okCount>0&&failCount===0){
-    toast(`Đã tải ${okCount} ảnh ✔${skipNote}`);
+    toast(`Đã tải ${okCount} ảnh${skipNote}`);
     (mid||eid)?route():redraw();
   }else if(okCount>0){
     toastErr(`Đã tải ${okCount} ảnh, lỗi ${failCount} ảnh: ${lastErr}${skipNote}`);
@@ -2208,7 +2208,7 @@ function ClassManagementModal(cid){
       Object.assign(c,{name,year,note,music,cover:nextCover});
       await db.set("classes",c);
       if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=""}
-      closeSheet();toast("Đã lưu thông tin lớp ✔");route();
+      closeSheet();toast("Đã lưu thông tin lớp");route();
     }catch(e){showCmErr(e?.message||"Không thể lưu thay đổi lớp.")}
     finally{if(svBtn.isConnected){svBtn.disabled=false;svBtn.innerHTML=prev}}
   };
@@ -2217,7 +2217,7 @@ function ClassManagementModal(cid){
     btn:$("#cm-pw-btn"),errEl:$("#cm-pw-err"),ids:["cm-old-pw","cm-new-pw","cm-new-pw2"],
     isPin:byOwner,rec:byOwner?ownerObj:c,col:byOwner?"members":"classes",
     plainKey:byOwner?"pin":"pass",hashKey:byOwner?"pinHash":"passHash",
-    okMsg:byOwner?"Đã đổi mã PIN thành công ✔":"Đã đổi mật khẩu quản lý lớp ✔"
+    okMsg:byOwner?"Đã đổi mã PIN thành công":"Đã đổi mật khẩu quản lý lớp"
   }));
 
   $("#cm-transfer-btn")?.addEventListener("click",()=>{
@@ -2234,7 +2234,7 @@ function ClassManagementModal(cid){
     try{
       c.deleteReq=null;
       await db.set("classes",c);
-      toast("Đã hủy yêu cầu xóa lớp ✔");
+      toast("Đã hủy yêu cầu xóa lớp");
       await route();
       ClassManagementModal(cid);
     }catch(e){toastErr(e?.message||"Không thể hủy yêu cầu xóa lớp.")}
@@ -2247,7 +2247,7 @@ function ClassManagementModal(cid){
       confirmDel(c.name,async()=>{await purgeClass(cid);location.hash="#/s/"+c.schoolId});
       return;
     }
-    sheet(`<h3 class="hand text-3xl mb-2">⚠️ Gửi yêu cầu xóa lớp ${esc(c.name)}</h3>
+    sheet(`<h3 class="hand text-3xl mb-2">Gửi yêu cầu xóa lớp ${esc(c.name)}</h3>
       <p class="text-sm mb-4 leading-relaxed">Lớp chưa bị xóa ngay. Hệ thống sẽ gửi yêu cầu biểu quyết bắt buộc tới tất cả thành viên (<b>${ms.length} thành viên</b>); cần ít nhất <b>60% thành viên đồng ý</b> thì lớp mới bị xóa.</p>
       <p id="dr-err" class="text-sm font-bold mb-2 hidden" style="color:var(--coral)"></p>
       <div class="flex gap-2">
@@ -2329,7 +2329,7 @@ function openDeleteVoteModal(cid,mid){
         }else{
           await db.set("classes",cur);
           closeSheet();
-          toast("Đã ghi nhận lựa chọn của bạn ✔");
+          toast("Đã ghi nhận lựa chọn của bạn");
           route();
         }
       }catch(e){
@@ -2579,10 +2579,10 @@ const DEFAULT_GUIDE_TEXT=[
   "",
   "**4. Tạo trang cá nhân & Mã PIN**",
   "• Vào tab **Thành viên** → bấm **＋ Tạo trang cá nhân của bạn**, điền tên, ghi chú, ảnh đại diện, mã lớp và đặt **Mã PIN (4–6 số)**.",
-  "• Dùng Mã PIN ở nút **🔒 Đây là trang của tôi** để đăng nhập lại khi đổi thiết bị, sửa hồ sơ, đổi PIN, tải/xóa ảnh riêng và xem danh sách người đã thả tim.",
+  "• Dùng Mã PIN ở nút **Đây là trang của tôi** để đăng nhập lại khi đổi thiết bị, sửa hồ sơ, đổi PIN, tải/xóa ảnh riêng và xem danh sách người đã thả tim.",
   "",
   "**5. Quản lý lớp, Chuyển quyền & Xóa lớp**",
-  "• Người tạo lớp (hoặc người được chuyển quyền) bấm **⚙ Quản lý lớp** để xem/đổi mã lớp, sửa ảnh bìa, ghi chú, đổi mật khẩu hoặc chuyển quyền cho thành viên khác.",
+  "• Người tạo lớp (hoặc người được chuyển quyền) bấm **Quản lý lớp** để xem/đổi mã lớp, sửa ảnh bìa, ghi chú, đổi mật khẩu hoặc chuyển quyền cho thành viên khác.",
   "• Khi bấm **Xóa lớp**, hệ thống gửi biểu quyết bắt buộc đến tất cả thành viên; cần **tối thiểu 60% thành viên đồng ý** thì lớp mới được xóa.",
   "",
   "**6. Xem ảnh & Đăng Video**",
@@ -2639,7 +2639,7 @@ window.openInsertLink=targetId=>{
   const start=typeof ta.selectionStart==="number"?ta.selectionStart:ta.value.length;
   const end=typeof ta.selectionEnd==="number"?ta.selectionEnd:start;
   const selText=ta.value.slice(start,end);
-  sheet(`<h3 class="hand text-3xl mb-2">🔗 Chèn link ẩn</h3>
+  sheet(`<h3 class="hand text-3xl mb-2">Chèn link ẩn</h3>
     ${field("il-label","Chữ hiển thị","VD: nhấn vào đây")}
     ${field("il-url","Đường link ẩn","VD: https://zalo.me/0912345678")}
     <p id="il-err" class="text-sm font-bold mb-2 hidden" style="color:var(--coral)"></p>
@@ -2688,7 +2688,7 @@ window.saveHelpCfg=async btn=>{
     c.guideText=($("#ad-guide")?.value??"").trim();
     await db.set("settings",c);
     renderHelpWidget();
-    toast("Đã lưu cấu hình Hỗ Trợ & HDSD ✔");
+    toast("Đã lưu cấu hình Hỗ Trợ & HDSD");
   }catch(e){toastErr(e?.message||"Không thể lưu cấu hình Hỗ Trợ & HDSD.")}
   finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
 };
@@ -2767,7 +2767,7 @@ window.saveHomeBg=async btn=>{
     c.homeBg=url;
     c.homeBgTone=["light","dark","none"].includes(tone)?tone:"light";
     await db.set("settings",c);
-    toast("Đã cập nhật ảnh nền Trang chủ ✔");
+    toast("Đã cập nhật ảnh nền Trang chủ");
     window.route();
   }catch(e){toastErr(e?.message||"Không thể lưu ảnh nền Trang chủ.")}
   finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
@@ -2783,7 +2783,7 @@ window.clearHomeBg=async btn=>{
     c.id=c.id||"cfg";
     delete c.homeBg;delete c.homeBgTone;
     await db.set("settings",c);
-    toast("Đã khôi phục nền Trang chủ mặc định ✔");
+    toast("Đã khôi phục nền Trang chủ mặc định");
     window.route();
   }catch(e){toastErr(e?.message||"Không thể khôi phục nền mặc định.")}
   finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
@@ -2825,7 +2825,7 @@ window.saveFavicon=async btn=>{
     c.faviconUrl=url;
     await db.set("settings",c);
     applyFavicon();
-    toast("Đã cập nhật Favicon ✔");
+    toast("Đã cập nhật Favicon");
     window.route();
   }catch(e){toastErr(e?.message||"Không thể lưu Favicon.")}
   finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
@@ -2841,7 +2841,7 @@ window.clearFavicon=async btn=>{
     delete c.faviconUrl;
     await db.set("settings",c);
     applyFavicon();
-    toast("Đã khôi phục Favicon mặc định ✔");
+    toast("Đã khôi phục Favicon mặc định");
     window.route();
   }catch(e){toastErr(e?.message||"Không thể khôi phục Favicon mặc định.")}
   finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
@@ -2860,7 +2860,7 @@ window.toggleMaintenance=async btn=>{
     c.maintenanceMsg=($("#ad-maint-msg")?.value??"").trim()||DEFAULT_MAINT_MSG;
     await db.set("settings",c);
     renderMaintBanner();
-    toast(next?"Đã BẬT chế độ bảo trì ✔":"Đã TẮT bảo trì, mở lại web ✔");
+    toast(next?"Đã BẬT chế độ bảo trì":"Đã TẮT bảo trì, mở lại web");
     window.route();
   }catch(e){toastErr(e?.message||"Không thể cập nhật chế độ bảo trì.")}
   finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
@@ -2877,7 +2877,7 @@ window.saveMaintMsg=async btn=>{
     c.maintenanceMsg=($("#ad-maint-msg")?.value??"").trim()||DEFAULT_MAINT_MSG;
     await db.set("settings",c);
     renderMaintBanner();
-    toast("Đã lưu nội dung thông báo bảo trì ✔");
+    toast("Đã lưu nội dung thông báo bảo trì");
     window.route();
   }catch(e){toastErr(e?.message||"Không thể lưu thông báo bảo trì.")}
   finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
@@ -2941,7 +2941,7 @@ function adminPage(){
   </div>`:"";
   const trashCard=`<div class="card p-3 mb-4" style="border-color:var(--coral);background:#fff9fa">
     <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-      <b class="text-base" style="color:var(--coral)">🗑 Thùng rác (${trashItems.length} mục)</b>
+      <b class="text-base" style="color:var(--coral)">Thùng rác (${trashItems.length} mục)</b>
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" class="btn ghost text-xs !px-2.5 !py-1" onclick="refreshAdminData(this)">🔄 Làm mới</button>
         ${trashItems.length?`<button type="button" class="btn text-xs" style="background:var(--coral);color:#fff" onclick="emptyTrash()">🗑 Xóa tất cả khỏi Firebase</button>`:""}
@@ -2961,13 +2961,13 @@ function adminPage(){
         bodyHtml=`<div class="flex items-center gap-2.5 min-w-0">
           <img src="${esc(opt(item.url,200))}" class="w-14 h-14 object-cover rounded-lg border border-slate-300 cursor-zoom-in shrink-0" onclick="viewTrashPhoto('${esc(item.id)}')" alt="Ảnh trong thùng rác" title="Bấm để phóng to">
           <div class="min-w-0 text-xs">
-            <div class="font-bold">🖼 Ảnh ${memName?`của ${esc(memName)} · `:""}${evName?`Thanh xuân "${esc(evName)}" · `:""}${clsName?`Lớp ${esc(clsName)}`:""}</div>
+            <div class="font-bold">Ảnh ${memName?`của ${esc(memName)} · `:""}${evName?`Thanh xuân "${esc(evName)}" · `:""}${clsName?`Lớp ${esc(clsName)}`:""}</div>
             <div class="opacity-70 mt-0.5">${esc(timeStr)}${byWho}</div>
           </div>
         </div>`;
       }else if(col==="videos"){
         bodyHtml=`<div class="min-w-0 text-xs">
-          <div class="font-bold">🎬 Video ${clsName?`· Lớp ${esc(clsName)}`:""}</div>
+          <div class="font-bold">Video ${clsName?`· Lớp ${esc(clsName)}`:""}</div>
           <div class="truncate opacity-85 mt-0.5">${esc(item.url||"")}</div>
           <div class="opacity-70 mt-0.5">${esc(timeStr)}${byWho}</div>
         </div>`;
@@ -2988,7 +2988,7 @@ function adminPage(){
       }else{
         const schName=get("schools",item.schoolId)?.name||"";
         bodyHtml=`<div class="min-w-0 text-xs">
-          <div class="font-bold">🏫 Lớp ${esc(item.name||"")} (${esc(item.year||"")}) ${schName?`· ${esc(schName)}`:""}</div>
+          <div class="font-bold">Lớp ${esc(item.name||"")} (${esc(item.year||"")}) ${schName?`· ${esc(schName)}`:""}</div>
           <div class="opacity-70 mt-0.5">Mã ${esc(item.code||"")} · ${esc(timeStr)}${byWho}</div>
         </div>`;
       }
@@ -3023,7 +3023,7 @@ function adminPage(){
   ${trashCard}
   <div class="card p-3 mb-4"><b>Giới hạn lớp / thiết bị</b><div class="flex gap-2 mt-2"><input id="lim" type="number" min="1" class="inp" value="${cfg().limit}"><button class="btn" onclick="setLim()">Lưu</button></div><button class="btn ghost text-sm mt-2" onclick="resetDev()">Mở khóa thiết bị này</button></div>
   <div class="card p-3 mb-4">
-    <b>📷 Giới hạn tải ảnh theo mục</b>
+    <b>Giới hạn tải ảnh theo mục</b>
     <p class="text-xs opacity-70 mt-1 mb-3">Áp dụng chung cho toàn bộ các lớp (để trống hoặc bấm <b>All</b> = không giới hạn; nhập số nguyên &ge; 1 = số ảnh tối đa). Ảnh đã tải trước đó vẫn giữ nguyên; Admin không bị giới hạn.</p>
     <div class="space-y-2.5">
       ${[["pl-group","Tập thể lớp (mỗi lớp)","group"],["pl-youth","Thanh xuân (mỗi sự kiện)","youth"],["pl-member","Thành viên (mỗi trang cá nhân)","member"]].map(([fid,lbl,sc])=>{const lv=getPhotoLimit(sc);return`<div class="flex items-center gap-2 flex-wrap sm:flex-nowrap"><label for="${fid}" class="text-xs font-bold sm:w-52 shrink-0">${lbl}</label><div class="flex items-center gap-1.5 flex-1 min-w-[180px]"><input id="${fid}" type="number" min="1" step="1" class="inp text-sm" placeholder="All (không giới hạn)" value="${lv!==null?lv:""}"><button type="button" class="btn ghost text-xs shrink-0 !px-3" onclick="clearPhotoLimitField('${fid}')">All</button></div></div>`}).join("")}
@@ -3035,7 +3035,7 @@ function adminPage(){
   </div>
   ${(()=>{const mc=getModPhotoDelCfg();return`<div class="card p-3 mb-4">
     <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
-      <b>🛡 Quyền xóa ảnh của Quản trị lớp</b>
+      <b>Quyền xóa ảnh của Quản trị lớp</b>
       <label class="kysw" title="Bật/tắt quyền xóa ảnh của Quản trị lớp">
         <input id="ad-md-on" type="checkbox" ${mc.enabled?"checked":""} onchange="const s=this.closest('.kysw')?.querySelector('.kysw-lbl');if(s)s.textContent=this.checked?'ON':'OFF';const box=document.getElementById('ad-md-scopes');if(box)box.style.opacity=this.checked?'1':'.5';const note=document.getElementById('ad-md-off-note');if(note)note.classList.toggle('hidden',this.checked)">
         <span class="kysw-track"></span>
@@ -3066,7 +3066,7 @@ function adminPage(){
   <div class="card p-3 mb-4"><b>Trường học</b>${activeSchools.map(s=>`<div class="flex justify-between py-1"><span>${esc(s.name)}</span><span><button class="underline text-sm" onclick="editSchool('${s.id}')">sửa</button> <button class="underline text-sm" onclick="delSchool('${s.id}')">xóa</button></span></div>`).join("")}<button class="btn sun mt-2" onclick="editSchool()">＋ Thêm trường</button></div>
   <div class="card p-3 mb-4"><b>Lớp</b>${activeClasses.map(c=>`<div class="flex justify-between items-center gap-2 py-1.5 flex-wrap border-b last:border-b-0 border-slate-100"><div class="flex items-center gap-2 flex-wrap min-w-0"><a href="#/c/${c.id}" class="underline">${esc(c.name)} · ${esc(c.year)} · mã ${c.code}</a>${c.creatorName?`<span class="text-xs opacity-70">· Tạo bởi: ${esc(c.creatorName)}</span>`:""}${c.locked?`<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">🔒 Đã khóa</span>`:""}</div><div class="flex items-center gap-2 shrink-0"><button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full border cursor-pointer ${c.locked?"bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100":"bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"}" onclick="toggleClassLock('${c.id}',this)">${c.locked?"🔓 Mở khóa":"🔒 Khóa kỷ yếu"}</button>${c.locked?"":`<button type="button" class="underline text-sm" onclick="confirmDel('${esc(c.name)}',async()=>{await purgeClass('${c.id}');route()})">xóa</button>`}</div></div>`).join("")}</div>
   <div class="card p-3 mb-4">
-    <b class="block mb-2.5">💬 Cấu hình Hỗ Trợ & HDSD</b>
+    <b class="block mb-2.5">Cấu hình Hỗ Trợ & HDSD</b>
     <div class="flex items-center justify-between gap-2 mb-1">
       <label for="ad-support" class="text-xs font-bold">Nội dung Mục Hỗ Trợ (phía trên)</label>
       <button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer" onclick="openInsertLink('ad-support')">🔗 Chèn link ẩn</button>
@@ -3084,7 +3084,7 @@ function adminPage(){
     </div>
   </div>
   ${(()=>{const bg=(cfg().homeBg||"").trim(),tone=cfg().homeBgTone||"light",prevUrl=(/\.gif(\?|$)/i.test(bg)||/^data:image\/gif/i.test(bg))?bg:opt(bg,600);return`<div class="card p-3 mb-4">
-    <b class="block mb-2.5">🖼 Ảnh nền Trang chủ (Home)</b>
+    <b class="block mb-2.5">Ảnh nền Trang chủ (Home)</b>
     ${bg?`<img src="${esc(prevUrl)}" class="h-32 w-full object-cover rounded-xl border border-slate-200 mb-3" alt="Ảnh nền Trang chủ">`:`<p class="text-xs opacity-70 mb-3">Đang sử dụng nền mặc định.</p>`}
     <label class="block mb-2 text-xs font-bold">Cách 1 – Tải ảnh/GIF từ máy<input id="ad-bg-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.gif" class="inp mt-1 font-normal text-sm"></label>
     <p class="text-[11px] opacity-70 mb-3">Hỗ trợ JPG, PNG, WebP và ảnh động GIF (≤ 10MB).</p>
@@ -3097,8 +3097,8 @@ function adminPage(){
       </select>
     </label>
     <div class="flex gap-2 flex-wrap">
-      <button type="button" class="btn sun text-sm flex-1" onclick="saveHomeBg(this)">💾 Lưu ảnh nền Home</button>
-      ${bg?`<button type="button" class="btn ghost text-sm" onclick="clearHomeBg(this)">🗑 Xóa ảnh nền (về mặc định)</button>`:""}
+      <button type="button" class="btn sun text-sm flex-1" onclick="saveHomeBg(this)">Lưu ảnh nền Home</button>
+      ${bg?`<button type="button" class="btn ghost text-sm" onclick="clearHomeBg(this)">Xóa ảnh nền (về mặc định)</button>`:""}
     </div>
   </div>`})()}
   ${(()=>{const rawFav=(cfg().faviconUrl||"").trim(),favPrev=formatFaviconUrl(rawFav)||DEFAULT_FAVICON;return`<div class="card p-3 mb-4">
@@ -3110,8 +3110,8 @@ function adminPage(){
     <label class="block mb-2 text-xs font-bold">Cách 1 – Chọn ảnh từ máy (tự cắt vuông 192×192)<input id="ad-fav-file" type="file" accept="image/*" class="inp mt-1 font-normal text-sm"></label>
     <label class="block mb-3 text-xs font-bold">Cách 2 – Hoặc dán link ảnh trực tiếp<input id="ad-fav-url" type="url" placeholder="https://.../logo.png" value="${esc(rawFav)}" class="inp mt-1 font-normal text-sm"></label>
     <div class="flex gap-2 flex-wrap">
-      <button type="button" class="btn sun text-sm flex-1" onclick="saveFavicon(this)">💾 Lưu Favicon</button>
-      <button type="button" class="btn ghost text-sm" onclick="clearFavicon(this)">🗑 Về mặc định</button>
+      <button type="button" class="btn sun text-sm flex-1" onclick="saveFavicon(this)">Lưu Favicon</button>
+      <button type="button" class="btn ghost text-sm" onclick="clearFavicon(this)">Về mặc định</button>
     </div>
   </div>`})()}
   <button type="button" class="btn ghost" onclick="adLogout()">Đăng xuất</button>`}
@@ -3131,7 +3131,7 @@ window.refreshAdminData=async btn=>{
   if(btn){btn.disabled=true;btn.textContent="Đang tải..."}
   try{
     await db.reload();
-    toast("Đã cập nhật dữ liệu mới nhất ✔");
+    toast("Đã cập nhật dữ liệu mới nhất");
     route._skipReload=true;
     try{await window.route()}finally{route._skipReload=false}
   }catch(e){toastErr(e?.message||"Không thể làm mới dữ liệu.")}
@@ -3146,7 +3146,7 @@ window.restoreTrash=async(col,id,cid)=>{
       if(!c||!ev)return toastErr("Không tìm thấy sự kiện cần khôi phục.");
       delete ev.trashed;delete ev.trashedAt;delete ev.trashedBy;delete ev.trashedReason;
       await db.set("classes",c);
-      toast("Đã khôi phục sự kiện ✔");
+      toast("Đã khôi phục sự kiện");
       window.route();
       return;
     }
@@ -3155,7 +3155,7 @@ window.restoreTrash=async(col,id,cid)=>{
     if(!item)return toastErr("Không tìm thấy mục cần khôi phục.");
     delete item.trashed;delete item.trashedAt;delete item.trashedBy;delete item.trashedReason;
     await db.set(col,item);
-    toast("Đã khôi phục ✔");
+    toast("Đã khôi phục");
     window.route();
   }catch(e){toastErr(e?.message||"Không thể khôi phục.")}
 };
@@ -3174,7 +3174,7 @@ window.restoreTrashByClass=()=>{
   const total=countForClass();
   if(!total)return toast("Lớp này không còn mục nào trong thùng rác.");
   const clsName=c?.name||cid;
-  sheet(`<h3 class="hand text-3xl mb-2" style="color:#059669">♻ Khôi phục theo lớp</h3>
+  sheet(`<h3 class="hand text-3xl mb-2" style="color:#059669">Khôi phục theo lớp</h3>
     <p class="text-sm mb-4 leading-relaxed">Xác nhận khôi phục toàn bộ <b>${total} mục</b> thuộc lớp <b>${esc(clsName)}</b> (ảnh, video, lưu bút, sự kiện và lớp nếu đang bị xóa)?</p>
     <div class="flex gap-2">
       <button id="rc-cancel" type="button" class="btn ghost flex-1">Hủy</button>
@@ -3256,7 +3256,7 @@ window.deleteTrashOne=async(col,id,cid)=>{
       await db.set("classes",c);
     }else if(col==="classes")await purgeClass(id);
     else await db.del(col,id);
-    toast("Đã xóa vĩnh viễn khỏi Firebase ✔");
+    toast("Đã xóa vĩnh viễn khỏi Firebase");
     window.route();
   }catch(e){toastErr(e?.message||"Không thể xóa vĩnh viễn.")}
 };
