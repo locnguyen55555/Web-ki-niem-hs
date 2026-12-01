@@ -495,7 +495,7 @@ async function uploadImage(file,{crop=false,size=256,onProgress=()=>{},btn=null,
   if(!file)throw new Error("Chưa chọn file ảnh.");
   if(!file.size)throw new Error("File ảnh bị rỗng (0 byte).");
   if(file.type&&!file.type.startsWith("image/"))throw new Error("Vui lòng chỉ chọn file ảnh (JPG, PNG, WebP...).");
-  if(file.size>15*1024*1024)throw new Error("Ảnh quá lớn (tối đa 15MB).");
+  if(file.size>10*1024*1024)throw new Error("Ảnh quá lớn (tối đa 10MB).");
   const prevText=btn?btn.innerHTML:"",prevDisabled=btn?btn.disabled:false;
   if(btn){btn.disabled=true;btn.style.opacity="0.7";btn.textContent=loadingText}
   try{
@@ -655,9 +655,8 @@ unlockAndPlay();
 
 /* ============ THIẾT BỊ ============ */
 const fp=await sha([navigator.userAgent,screen.width,screen.height,navigator.language,new Date().getTimezoneOffset()].join("|"));
-let ip="";try{ip=(await (await fetch("https://api.ipify.org?format=json")).json()).ip}catch{}
 const devId=(()=>{let d=localStorage.getItem("ky_dev");if(!d)localStorage.setItem("ky_dev",d=uid()+uid());return d})();
-const myClassCount=()=>{const c=cfg();if((c.resets||[]).includes(fp))return 0;return S.classes.filter(x=>isActive(x)&&(x.devId===devId||x.fp===fp||(ip&&x.ip===ip))).length};
+const myClassCount=()=>{const c=cfg();if((c.resets||[]).includes(fp))return 0;return S.classes.filter(x=>isActive(x)&&(x.devId===devId||x.fp===fp)).length};
 const isAdmin=()=>{
   if(fdb)return!!(adminUser&&adminUser.emailVerified&&adminUser.email?.toLowerCase()===CONFIG.adminEmail.toLowerCase());
   return sessionStorage.getItem("ky_admin")==="1";
@@ -866,7 +865,16 @@ async function purgeClass(cid){
   try{localStorage.removeItem("me_"+cid)}catch{}
   try{sessionStorage.removeItem("mod_"+cid)}catch{}
 }
-window.purgeClass=purgeClass;
+window.adminDelClass=cid=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền xóa lớp trực tiếp.");
+  const c=get("classes",cid);
+  if(!c)return toastErr("Không tìm thấy lớp.");
+  if(c.locked)return toastErr("Lớp đang ở chế độ khóa kỷ yếu. Hãy mở khóa trước khi xóa.");
+  confirmDel(c.name,async()=>{
+    await purgeClass(cid);
+    window.route();
+  });
+};
 function calcDeleteVote(c){
   const ms=by("members","classId",c?.id);
   const validIds=new Set(ms.map(m=>m.id));
@@ -1159,7 +1167,7 @@ window.newClass=sid=>{
       let cover="";const f=$("#n5").files[0];if(f)cover=await uploadImage(f,{btn,loadingText:"Đang tải ảnh bìa..."});
       btn.disabled=true;btn.textContent="Đang tạo lớp...";
       let code;do code=String(Math.floor(Math.random()*1e5)).padStart(5,"0");while(S.classes.some(c=>c.code===code));
-      const c={id:uid(),schoolId:sid,name:n,year:y,note:v("n3"),cover,code,passHash:await sha(p),music:"",creatorName:creator,devId,fp,ip};await db.set("classes",c);sStore("mod_"+c.id,"1");showInvite(c);
+      const c={id:uid(),schoolId:sid,name:n,year:y,note:v("n3"),cover,code,passHash:await sha(p),music:"",creatorName:creator,devId,fp};await db.set("classes",c);sStore("mod_"+c.id,"1");showInvite(c);
     }catch(e){toastErr(e?.message||"Không thể tạo lớp")}
     finally{if(btn.isConnected){btn.disabled=false;btn.innerHTML=prev}}}};
 function inviteLink(c){const s=get("schools",c.schoolId);return`https://${CONFIG.domain}/?truong=${s?.slug}&lop=${c.id}&code=${c.code}`}
@@ -1375,7 +1383,7 @@ window.newYouthEvent=cid=>{
       c.events=[...(c.events||[]),ev];
       await db.set("classes",c);
       closeSheet();
-      toast("Đã tạo mục Thanh xuân ✔");
+      toast("Đã tạo mục Thanh xuân");
       lastClassTab[cid]="youth";tab="youth";
       redraw?.();
     }catch(e){showErr(e?.message||"Không thể tạo mục Thanh xuân.")}
@@ -2129,7 +2137,7 @@ function ClassManagementModal(cid){
   const l=inviteLink(c);
   const ownerObj=c.ownerMemberId?get("members",c.ownerMemberId):null;
   const byOwner=!!ownerObj;
-  const roleLabel=isClassOwnerMember(c)?`Chủ lớp (${esc(ownerObj?.name||"Thành viên")})`:isClassCreator(c)?(c.creatorName?`👑 Người tạo lớp (${esc(c.creatorName)})`:"👑 Người tạo lớp"):isClassPassAuthed(cid)?"🔑 Quản trị lớp":"🛡 Admin tổng";
+  const roleLabel=isClassOwnerMember(c)?`👑 Chủ lớp (${esc(ownerObj?.name||"Thành viên")})`:isClassCreator(c)?(c.creatorName?`👑 Người tạo lớp (${esc(c.creatorName)})`:"👑 Người tạo lớp"):isClassPassAuthed(cid)?"🔑 Quản trị lớp":"🛡 Admin tổng";
   const otherMembers=by("members","classId",cid).filter(m=>m.id!==c.ownerMemberId);
   const delPending=c.deleteReq?.status==="pending";
   const delStat=delPending?calcDeleteVote(c):null;
@@ -2146,9 +2154,9 @@ function ClassManagementModal(cid){
         <img width="96" height="96" class="rounded-lg border border-black/10 bg-white" src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(l)}" alt="QR">
       </div>
       <div class="flex gap-2 mt-3 flex-wrap">
-        <button type="button" class="btn sun text-xs" onclick="copy('${esc(c.code)}',this)">Sao chép mã</button>
-        <button type="button" class="btn text-xs" onclick="copy('${esc(l)}',this)">Sao chép link mời</button>
-        <button type="button" class="btn ghost text-xs" onclick="regen('${cid}')">Tạo lại mã mới</button>
+        <button type="button" class="btn sun text-xs" onclick="copy('${esc(c.code)}',this)">📋 Sao chép mã</button>
+        <button type="button" class="btn text-xs" onclick="copy('${esc(l)}',this)">🔗 Sao chép link mời</button>
+        <button type="button" class="btn ghost text-xs" onclick="regen('${cid}')">🔄 Tạo lại mã mới</button>
       </div>
     </div>
     <div class="mb-3">
@@ -2163,9 +2171,9 @@ function ClassManagementModal(cid){
     <label class="block mb-3 text-sm font-bold">Ghi chú lớp<textarea id="ee-note" class="inp mt-1 font-normal" rows="3" placeholder="Lời nhắn chung của lớp..."></textarea></label>
     ${field("ee-music","Link nhạc MP3 riêng (tùy chọn)","https://…/bai-hat.mp3")}
     <p id="cm-err" class="text-sm font-bold text-center mb-2 hidden" style="color:var(--coral)"></p>
-    <button id="sv" type="button" class="btn sun w-full mb-4">Lưu thay đổi</button>
+    <button id="sv" type="button" class="btn sun w-full mb-4">💾 Lưu thay đổi</button>
     <div class="card p-3 mb-4" style="box-shadow:none">
-      <div class="text-sm font-bold mb-2">${byOwner?"Đổi mã PIN quản lý (PIN cá nhân)":"Đổi mật khẩu quản lý"}</div>
+      <div class="text-sm font-bold mb-2">${byOwner?"🔑 Đổi mã PIN quản lý (PIN cá nhân)":"🔑 Đổi mật khẩu quản lý"}</div>
       ${byOwner?`<p class="text-xs opacity-75 mb-2">Áp dụng cho mã PIN của <b>${esc(ownerObj.name)}</b>.${isAdmin()?" (Admin có thể để trống PIN cũ)":""}</p>`:(isAdmin()?`<p class="text-xs opacity-75 mb-2">Admin có thể để trống mật khẩu hiện tại để đặt lại.</p>`:"")}
       <label class="block mb-2 text-xs font-bold">${byOwner?"Mã PIN cũ":"Mật khẩu hiện tại"}<input id="cm-old-pw" type="password"${byOwner?` inputmode="numeric" maxlength="6"`:""} class="inp mt-1 font-normal" autocomplete="off"></label>
       <label class="block mb-2 text-xs font-bold">${byOwner?"Mã PIN mới (4–6 số)":"Mật khẩu mới (≥ 4 ký tự)"}<input id="cm-new-pw" type="password"${byOwner?` inputmode="numeric" maxlength="6"`:""} class="inp mt-1 font-normal" autocomplete="new-password"></label>
@@ -2174,7 +2182,7 @@ function ClassManagementModal(cid){
       <button id="cm-pw-btn" type="button" class="btn ghost w-full text-sm">${byOwner?"Cập nhật mã PIN":"Cập nhật mật khẩu"}</button>
     </div>
     <div class="card p-3 mb-4" style="box-shadow:none">
-      <div class="text-sm font-bold mb-1">Chuyển quyền quản trị lớp</div>
+      <div class="text-sm font-bold mb-1">👑 Chuyển quyền quản trị lớp</div>
       ${ownerObj?`<p class="text-xs opacity-75 mb-2">Quản trị viên lớp hiện tại: <b>${esc(ownerObj.name)}</b></p>`:""}
       ${otherMembers.length?`
         <select id="cm-transfer-sel" class="inp text-sm mb-2">
@@ -2185,7 +2193,7 @@ function ClassManagementModal(cid){
       `:`<p class="text-xs opacity-70">Chưa có thành viên khác trong lớp để chuyển quyền.</p>`}
     </div>
     ${delPending?`<div class="card p-3" style="box-shadow:none;border-color:var(--coral);background:#fff5f6">
-      <div class="text-sm font-bold mb-1" style="color:var(--coral)">Đang biểu quyết xóa lớp</div>
+      <div class="text-sm font-bold mb-1" style="color:var(--coral)">⏳ Đang biểu quyết xóa lớp</div>
       <p class="text-xs mb-2">Đồng ý: <b>${delStat.yes}/${delStat.total} (${delStat.yesPct}%)</b> · Không đồng ý: <b>${delStat.no}/${delStat.total}</b> · Cần ≥ 60% để xóa</p>
       <button id="dc-cancel" type="button" class="btn ghost w-full text-sm">Hủy yêu cầu xóa lớp</button>
     </div>`:`<button id="dc" type="button" class="btn w-full" style="background:var(--coral)">🗑 Xóa lớp</button>`}`);
@@ -2302,7 +2310,7 @@ function openDeleteVoteModal(cid,mid){
   if($("#modal")?.querySelector(".sheet[data-locked='1']"))return;
   const renderStep1=()=>{
     const st=calcDeleteVote(c);
-    sheet(`<h3 class="hand text-3xl mb-2" style="color:var(--coral)">Yêu cầu xóa lớp ${esc(c.name)}</h3>
+    sheet(`<h3 class="hand text-3xl mb-2" style="color:var(--coral)">⚠️ Yêu cầu xóa lớp ${esc(c.name)}</h3>
       <p class="text-sm mb-3 leading-relaxed">Quản lý lớp đã gửi yêu cầu xóa vĩnh viễn lớp này (kèm toàn bộ ảnh, video, lưu bút và trang thành viên). Cần ít nhất <b>60% thành viên đồng ý</b> để xóa.</p>
       <div class="card p-3 mb-3 text-xs sm:text-sm" style="box-shadow:none">
         <div>Tiến độ hiện tại: Đồng ý <b>${st.yes}/${st.total} (${st.yesPct}%)</b> · Không đồng ý: <b>${st.no}/${st.total}</b></div>
@@ -2343,7 +2351,7 @@ function openDeleteVoteModal(cid,mid){
           cur.deleteReq=null;
           await db.set("classes",cur);
           closeSheet();
-          toast(`Không đủ 60% đồng ý — Lớp ${cur.name} được giữ lại`);
+          toast(`Không đủ 60% đồng ý — Lớp ${cur.name} được giữ lại ✔`);
           route();
         }else{
           await db.set("classes",cur);
@@ -2564,7 +2572,7 @@ window.editMember=id=>{if(guardMaint())return;const m=get("members",id);if(!m||g
   <label class="block mb-3 text-sm font-bold">Ghi chú / trích dẫn<textarea id="e2" class="inp mt-1 font-normal" rows="4" placeholder="Quote: ...\nZalo: ...\nFacebook: ...\nSở thích: ..."></textarea></label>
   <label class="block mb-3 text-sm font-bold">Đổi ảnh đại diện<input id="e3" type="file" accept="image/*" class="inp mt-1"></label><button id="ok" type="button" class="btn w-full">Lưu</button>
   ${canChangePin?`<div class="card p-3 mt-4" style="box-shadow:none">
-    <div class="text-sm font-bold mb-2">Đổi mã PIN cá nhân</div>
+    <div class="text-sm font-bold mb-2">🔑 Đổi mã PIN cá nhân</div>
     ${isAdmin()?`<p class="text-xs opacity-75 mb-2">Admin có thể để trống mã PIN hiện tại để đặt lại giúp thành viên.</p>`:""}
     <label class="block mb-2 text-xs font-bold">Mã PIN hiện tại<input id="em-old-pin" type="password" inputmode="numeric" maxlength="6" class="inp mt-1 font-normal" autocomplete="off"></label>
     <label class="block mb-2 text-xs font-bold">Mã PIN mới (4–6 số)<input id="em-new-pin" type="password" inputmode="numeric" maxlength="6" class="inp mt-1 font-normal" autocomplete="new-password"></label>
@@ -2578,12 +2586,12 @@ window.editMember=id=>{if(guardMaint())return;const m=get("members",id);if(!m||g
       let nextAv=m.avatar||"";if(f)nextAv=await uploadImage(f,{crop:false,btn,loadingText:"Đang tải ảnh đại diện..."});
       btn.disabled=true;btn.textContent="Đang lưu hồ sơ...";
       m.avatar=nextAv;m.name=v("e1")||m.name;m.quote=document.getElementById("e2")?.value??m.quote;
-      await db.set("members",m);closeSheet();toast("Đã lưu hồ sơ");route();
+      await db.set("members",m);closeSheet();toast("Đã lưu hồ sơ ✔");route();
     }catch(e){toastErr(e?.message||"Không thể lưu hồ sơ")}
     finally{if(btn.isConnected){btn.disabled=false;btn.innerHTML=prev}}};
   $("#em-pin-btn")?.addEventListener("click",()=>updateSecretRecord({
     btn:$("#em-pin-btn"),errEl:$("#em-pin-err"),ids:["em-old-pin","em-new-pin","em-new-pin2"],
-    isPin:true,rec:m,col:"members",plainKey:"pin",hashKey:"pinHash",okMsg:"Đã đổi mã PIN cá nhân"
+    isPin:true,rec:m,col:"members",plainKey:"pin",hashKey:"pinHash",okMsg:"Đã đổi mã PIN cá nhân ✔"
   }));};
 
 /* ============ HỖ TRỢ & HDSD ============ */
@@ -3092,7 +3100,7 @@ function adminPage(){
     <button type="button" class="btn text-sm w-full" onclick="saveModPhotoDelCfg(this)">💾 Lưu cấu hình quyền xóa ảnh</button>
   </div>`})()}
   <div class="card p-3 mb-4"><b>Trường học</b>${activeSchools.map(s=>`<div class="flex justify-between py-1"><span>${esc(s.name)}</span><span><button class="underline text-sm" onclick="editSchool('${s.id}')">sửa</button> <button class="underline text-sm" onclick="delSchool('${s.id}')">xóa</button></span></div>`).join("")}<button class="btn sun mt-2" onclick="editSchool()">＋ Thêm trường</button></div>
-  <div class="card p-3 mb-4"><b>Lớp</b>${activeClasses.map(c=>`<div class="flex justify-between items-center gap-2 py-1.5 flex-wrap border-b last:border-b-0 border-slate-100"><div class="flex items-center gap-2 flex-wrap min-w-0"><a href="#/c/${c.id}" class="underline">${esc(c.name)} · ${esc(c.year)} · mã ${c.code}</a>${c.creatorName?`<span class="text-xs opacity-70">· Tạo bởi: ${esc(c.creatorName)}</span>`:""}${c.locked?`<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">🔒 Đã khóa</span>`:""}</div><div class="flex items-center gap-2 shrink-0"><button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full border cursor-pointer ${c.locked?"bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100":"bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"}" onclick="toggleClassLock('${c.id}',this)">${c.locked?"🔓 Mở khóa":"🔒 Khóa kỷ yếu"}</button>${c.locked?"":`<button type="button" class="underline text-sm" onclick="confirmDel('${esc(c.name)}',async()=>{await purgeClass('${c.id}');route()})">xóa</button>`}</div></div>`).join("")}</div>
+  <div class="card p-3 mb-4"><b>Lớp</b>${activeClasses.map(c=>`<div class="flex justify-between items-center gap-2 py-1.5 flex-wrap border-b last:border-b-0 border-slate-100"><div class="flex items-center gap-2 flex-wrap min-w-0"><a href="#/c/${c.id}" class="underline">${esc(c.name)} · ${esc(c.year)} · mã ${c.code}</a>${c.creatorName?`<span class="text-xs opacity-70">· Tạo bởi: ${esc(c.creatorName)}</span>`:""}${c.locked?`<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">🔒 Đã khóa</span>`:""}</div><div class="flex items-center gap-2 shrink-0"><button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full border cursor-pointer ${c.locked?"bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100":"bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"}" onclick="toggleClassLock('${c.id}',this)">${c.locked?"🔓 Mở khóa":"🔒 Khóa kỷ yếu"}</button>${c.locked?"":`<button type="button" class="underline text-sm" onclick="adminDelClass('${c.id}')">xóa</button>`}</div></div>`).join("")}</div>
   <div class="card p-3 mb-4">
     <b class="block mb-2.5">Cấu hình Hỗ Trợ & HDSD</b>
     <div class="flex items-center justify-between gap-2 mb-1">
@@ -3150,7 +3158,7 @@ function initStorageBar(){
   if(segs.length)setTimeout(()=>segs.forEach(s=>{if(s.style.getPropertyValue("--w"))s.classList.add("loaded")}),60);
   countUp();
 }
-window.confirmDel=confirmDel;window.db=db;
+window.confirmDel=confirmDel;
 window.viewTrashPhoto=id=>{const p=get("photos",id);if(p)openLightbox([p],0)};
 window.refreshAdminData=async btn=>{
   if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
