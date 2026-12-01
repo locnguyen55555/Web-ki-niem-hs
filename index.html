@@ -2,6 +2,8 @@
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kỷ niệm học sinh – kiniemhocsinh.io.vn</title>
+<link id="ky-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d2a4a'/%3E%3Cpath d='M16 14h24a6 6 0 0 1 6 6v28a2 2 0 0 1-2 2H20a4 4 0 0 0-4 4V14z' fill='%23ffffff'/%3E%3Cpath d='M16 46a4 4 0 0 1 4-4h26v6a2 2 0 0 1-2 2H20a4 4 0 0 1-4-4z' fill='%23dfe9f7'/%3E%3Cpath d='M32 20l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L32 34.8l-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z' fill='%23ffd23f'/%3E%3C/svg%3E">
+<link id="ky-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d2a4a'/%3E%3Cpath d='M16 14h24a6 6 0 0 1 6 6v28a2 2 0 0 1-2 2H20a4 4 0 0 0-4 4V14z' fill='%23ffffff'/%3E%3Cpath d='M16 46a4 4 0 0 1 4-4h26v6a2 2 0 0 1-2 2H20a4 4 0 0 1-4-4z' fill='%23dfe9f7'/%3E%3Cpath d='M32 20l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L32 34.8l-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z' fill='%23ffd23f'/%3E%3C/svg%3E">
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&family=Caveat:wght@600;700&family=Charm:wght@400;700&family=Pacifico&display=swap" rel="stylesheet">
 <style>
@@ -395,7 +397,7 @@ const CONFIG={
  },
  adminEmail:"tain3028@gmail.com",
  domain:"kiniemhocsinh.io.vn",
- tracks:[{n:"Kỷ niệm 1",u:"https://cdn.jsdelivr.net/gh/locnguyen55555/Kho-nhac-mp3@main/Namthangtroiquaa.mp3"},{n:"Kỷ niệm 2",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3"},{n:"Kỷ niệm 3",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3"}]
+ tracks:[{n:"Kỷ niệm 1",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"},{n:"Kỷ niệm 2",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3"},{n:"Kỷ niệm 3",u:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3"}]
 };
 const FB=typeof CONFIG.firebaseConfig==="object", CL=!CONFIG.cloudName.startsWith("[");
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -777,6 +779,44 @@ const getActorMemberId=cid=>{
   }catch{}
   return null;
 };
+const getTrashActorLabel=(cid,item=null)=>{
+  const clean=v=>String(v||"").trim();
+  if(isAdmin()){
+    const admName=clean(adminUser?.displayName);
+    return admName?`${admName} (Admin)`:"Admin";
+  }
+  const pick=(...vals)=>vals.map(clean).find(Boolean)||"";
+  if(cid&&canMod(cid)){
+    const cls=get("classes",cid);
+    const meMid=store("me_"+cid);
+    const actorMid=getActorMemberId(cid);
+    const name=pick(
+      meMid?get("members",meMid)?.name:"",
+      cls?.ownerMemberId?get("members",cls.ownerMemberId)?.name:"",
+      cls?.creatorName,
+      actorMid?get("members",actorMid)?.name:""
+    );
+    return name?`${name} (Quản lý lớp)`:"Quản lý lớp";
+  }
+  const meMid=cid?store("me_"+cid):null;
+  const actorMid=getActorMemberId(cid);
+  const name=pick(
+    (item?.memberId&&sessionStorage.getItem("pin_"+item.memberId)==="1")?get("members",item.memberId)?.name:"",
+    meMid?get("members",meMid)?.name:"",
+    (item?.uploaderMemberId&&sessionStorage.getItem("pin_"+item.uploaderMemberId)==="1")?get("members",item.uploaderMemberId)?.name:"",
+    actorMid?get("members",actorMid)?.name:""
+  );
+  return name?`${name} (Thành viên)`:"Thành viên";
+};
+const formatTrashBy=raw=>{
+  const s=String(raw||"").trim();
+  if(!s)return"";
+  let m=s.match(/^Quản lý lớp\s*\((.+)\)$/);
+  if(m&&m[1].trim())return`${m[1].trim()} (Quản lý lớp)`;
+  m=s.match(/^(?:Thành viên|Người đăng)\s*\((.+)\)$/);
+  if(m&&m[1].trim())return`${m[1].trim()} (Thành viên)`;
+  return s;
+};
 const inClass=cid=>{
   if(isAdmin())return true;
   const saved=store("in_"+cid);
@@ -1092,16 +1132,18 @@ window.delSchool=id=>confirmDel(get("schools",id).name,async()=>{await db.del("s
 window.newClass=sid=>{
   if(guardMaint())return;
   const lim=cfg().limit;if(!isAdmin()&&myClassCount()>=lim)return toast(`Thiết bị này đã tạo đủ ${lim} lớp.`);
-  sheet(`<h3 class="hand text-3xl mb-2">Tạo lớp mới</h3>${field("n1","Tên lớp","VD: 12A1")}${field("n2","Niên khóa","VD: 2023–2026")}${field("n3","Ghi chú lớp")}${field("n4","Mật khẩu quản lý lớp","Ghi nhớ kỹ","password")}
+  sheet(`<h3 class="hand text-3xl mb-2">Tạo lớp mới</h3>${field("n0","Họ và tên của bạn *","Nhập họ và tên của bạn")}${field("n1","Tên lớp *","VD: 12A1")}${field("n2","Niên khóa *","VD: 2023–2026")}${field("n3","Ghi chú lớp")}${field("n4","Mật khẩu quản lý lớp *","Ghi nhớ kỹ","password")}
   <label class="block mb-3 text-sm font-bold">Ảnh bìa (tùy chọn)<input id="n5" type="file" accept="image/*" class="inp mt-1"></label><button id="nok" class="btn w-full">Tạo lớp</button>`);
-  $("#nok").onclick=async()=>{const btn=$("#nok"),n=v("n1"),y=v("n2"),p=v("n4");if(!n||!y||p.length<4)return toast("Nhập tên lớp, niên khóa và mật khẩu ≥ 4 ký tự");
+  $("#nok").onclick=async()=>{const btn=$("#nok"),creator=v("n0"),n=v("n1"),y=v("n2"),p=v("n4");
+    if(!creator||creator.length<2){$("#n0")?.focus();return toastErr("Vui lòng nhập họ và tên của bạn (ít nhất 2 ký tự).");}
+    if(!n||!y||p.length<4)return toast("Nhập tên lớp, niên khóa và mật khẩu ≥ 4 ký tự");
     if(S.classes.some(c=>isActive(c)&&c.schoolId===sid&&c.year===y&&slug(c.name)===slug(n)))return toast("Lớp này đã tồn tại");
     const prev=btn.innerHTML;btn.disabled=true;btn.textContent="Đang xử lý...";
     try{
       let cover="";const f=$("#n5").files[0];if(f)cover=await uploadImage(f,{btn,loadingText:"Đang tải ảnh bìa..."});
       btn.disabled=true;btn.textContent="Đang tạo lớp...";
       let code;do code=String(Math.floor(Math.random()*1e5)).padStart(5,"0");while(S.classes.some(c=>c.code===code));
-      const c={id:uid(),schoolId:sid,name:n,year:y,note:v("n3"),cover,code,passHash:await sha(p),music:"",devId,fp,ip};await db.set("classes",c);sStore("mod_"+c.id,"1");showInvite(c);
+      const c={id:uid(),schoolId:sid,name:n,year:y,note:v("n3"),cover,code,passHash:await sha(p),music:"",creatorName:creator,devId,fp,ip};await db.set("classes",c);sStore("mod_"+c.id,"1");showInvite(c);
     }catch(e){toastErr(e?.message||"Không thể tạo lớp")}
     finally{if(btn.isConnected){btn.disabled=false;btn.innerHTML=prev}}}};
 function inviteLink(c){const s=get("schools",c.schoolId);return`https://${CONFIG.domain}/?truong=${s?.slug}&lop=${c.id}&code=${c.code}`}
@@ -1370,7 +1412,7 @@ window.deleteYouthEvent=(cid,eid)=>{
   const c=get("classes",cid),ev=(c?.events||[]).find(x=>x&&x.id===eid&&!x.trashed);
   if(!c||!ev||(!canMod(cid)&&ev.devId!==devId))return toastErr("Bạn không có quyền xóa sự kiện này.");
   confirmDel(ev.name,async()=>{
-    ev.trashed=true;ev.trashedAt=Date.now();ev.trashedBy=isAdmin()?"Admin":(canMod(cid)?"Quản lý lớp":"Thành viên");
+    ev.trashed=true;ev.trashedAt=Date.now();ev.trashedBy=getTrashActorLabel(cid);
     await db.set("classes",c);
     lastClassTab[cid]="youth";tab="youth";
     location.hash="#/c/"+cid;
@@ -1539,12 +1581,11 @@ window.delItem=(c,id,l)=>{
         }
       }
       const now=Date.now();
-      const isClassMod=canMod(fresh.classId);
       const nextItem={
         ...fresh,
         trashed:true,
         trashedAt:now,
-        trashedBy:isClassMod?"Quản lý lớp":"Thành viên"
+        trashedBy:getTrashActorLabel(fresh.classId,fresh)
       };
       await db.set(c,nextItem);
       if(useModQuota){
@@ -1576,7 +1617,7 @@ window.delItem=(c,id,l)=>{
       const fresh=get(c,id);
       if(!fresh)return false;
       if(guardClassLock(fresh.classId))return false;
-      const nextItem={...fresh,trashed:true,trashedAt:Date.now(),trashedBy:"Admin"};
+      const nextItem={...fresh,trashed:true,trashedAt:Date.now(),trashedBy:getTrashActorLabel(fresh.classId,fresh)};
       await db.set(c,nextItem);
       redraw?.();window.route();
       toast("Đã chuyển vào Thùng rác ✔");
@@ -2069,7 +2110,7 @@ function ClassManagementModal(cid){
   const l=inviteLink(c);
   const ownerObj=c.ownerMemberId?get("members",c.ownerMemberId):null;
   const byOwner=!!ownerObj;
-  const roleLabel=isClassOwnerMember(c)?`👑 Chủ lớp (${esc(ownerObj?.name||"Thành viên")})`:isClassCreator(c)?"👑 Người tạo lớp":isClassPassAuthed(cid)?"🔑 Quản trị lớp":"🛡 Admin tổng";
+  const roleLabel=isClassOwnerMember(c)?`👑 Chủ lớp (${esc(ownerObj?.name||"Thành viên")})`:isClassCreator(c)?(c.creatorName?`👑 Người tạo lớp (${esc(c.creatorName)})`:"👑 Người tạo lớp"):isClassPassAuthed(cid)?"🔑 Quản trị lớp":"🛡 Admin tổng";
   const otherMembers=by("members","classId",cid).filter(m=>m.id!==c.ownerMemberId);
   const delPending=c.deleteReq?.status==="pending";
   const delStat=delPending?calcDeleteVote(c):null;
@@ -2748,6 +2789,64 @@ window.clearHomeBg=async btn=>{
   finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
 };
 
+const DEFAULT_FAVICON="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d2a4a'/%3E%3Cpath d='M16 14h24a6 6 0 0 1 6 6v28a2 2 0 0 1-2 2H20a4 4 0 0 0-4 4V14z' fill='%23ffffff'/%3E%3Cpath d='M16 46a4 4 0 0 1 4-4h26v6a2 2 0 0 1-2 2H20a4 4 0 0 1-4-4z' fill='%23dfe9f7'/%3E%3Cpath d='M32 20l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L32 34.8l-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z' fill='%23ffd23f'/%3E%3C/svg%3E";
+const formatFaviconUrl=u=>{
+  const s=String(u||"").trim();
+  if(!/^(https?:\/\/|data:image\/)/i.test(s))return"";
+  return s.includes("/upload/")?s.replace("/upload/","/upload/c_fill,w_192,h_192,f_png,q_auto/"):s;
+};
+function applyFavicon(){
+  const url=formatFaviconUrl(cfg().faviconUrl);
+  const fav=document.getElementById("ky-favicon"),app=document.getElementById("ky-apple-icon");
+  const href=url||DEFAULT_FAVICON;
+  if(fav){
+    fav.href=href;
+    if(url)fav.removeAttribute("type");else fav.setAttribute("type","image/svg+xml");
+  }
+  if(app)app.href=href;
+}
+window.saveFavicon=async btn=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
+  if(btn?.disabled)return;
+  const prev=btn?btn.innerHTML:"";
+  if(btn){btn.disabled=true;btn.textContent="Đang tải..."}
+  try{
+    const f=$("#ad-fav-file")?.files?.[0];
+    let url=($("#ad-fav-url")?.value||"").trim();
+    if(f){
+      url=await uploadImage(f,{crop:true,size:192});
+    }else{
+      if(!url)return toastErr("Vui lòng chọn file ảnh hoặc dán link ảnh Favicon.");
+      if(!/^(https?:\/\/|data:image\/)/i.test(url))return toastErr("Đường link ảnh phải bắt đầu bằng https:// hoặc http://.");
+    }
+    if(btn)btn.textContent="Đang lưu...";
+    const c=cfg();
+    c.id=c.id||"cfg";
+    c.faviconUrl=url;
+    await db.set("settings",c);
+    applyFavicon();
+    toast("Đã cập nhật Favicon ✔");
+    window.route();
+  }catch(e){toastErr(e?.message||"Không thể lưu Favicon.")}
+  finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
+};
+window.clearFavicon=async btn=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
+  if(btn?.disabled)return;
+  const prev=btn?btn.innerHTML:"";
+  if(btn){btn.disabled=true;btn.textContent="Đang khôi phục..."}
+  try{
+    const c=cfg();
+    c.id=c.id||"cfg";
+    delete c.faviconUrl;
+    await db.set("settings",c);
+    applyFavicon();
+    toast("Đã khôi phục Favicon mặc định ✔");
+    window.route();
+  }catch(e){toastErr(e?.message||"Không thể khôi phục Favicon mặc định.")}
+  finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
+};
+
 window.toggleMaintenance=async btn=>{
   if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
   if(btn?.disabled)return;
@@ -2851,7 +2950,8 @@ function adminPage(){
     ${trashClsBar}
     ${trashItems.length?`<div class="flex flex-col gap-2.5 max-h-[420px] overflow-y-auto">${trashItems.map(({col,cid,item})=>{
       const timeStr=item.trashedAt?new Date(item.trashedAt).toLocaleString("vi-VN"):"Không rõ";
-      const byWho=item.trashedBy?` · ${esc(item.trashedBy)}`:"";
+      const byLabel=formatTrashBy(item.trashedBy);
+      const byWho=byLabel?` · ${esc(byLabel)}`:"";
       const clsId=col==="events"?cid:item.classId;
       const clsName=clsId?(get("classes",clsId)?.name||clsId):"";
       const memName=item.memberId?(get("members",item.memberId)?.name||""):"";
@@ -2964,7 +3064,7 @@ function adminPage(){
     <button type="button" class="btn text-sm w-full" onclick="saveModPhotoDelCfg(this)">💾 Lưu cấu hình quyền xóa ảnh</button>
   </div>`})()}
   <div class="card p-3 mb-4"><b>Trường học</b>${activeSchools.map(s=>`<div class="flex justify-between py-1"><span>${esc(s.name)}</span><span><button class="underline text-sm" onclick="editSchool('${s.id}')">sửa</button> <button class="underline text-sm" onclick="delSchool('${s.id}')">xóa</button></span></div>`).join("")}<button class="btn sun mt-2" onclick="editSchool()">＋ Thêm trường</button></div>
-  <div class="card p-3 mb-4"><b>Lớp</b>${activeClasses.map(c=>`<div class="flex justify-between items-center gap-2 py-1.5 flex-wrap border-b last:border-b-0 border-slate-100"><div class="flex items-center gap-2 flex-wrap min-w-0"><a href="#/c/${c.id}" class="underline">${esc(c.name)} · ${esc(c.year)} · mã ${c.code}</a>${c.locked?`<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">🔒 Đã khóa</span>`:""}</div><div class="flex items-center gap-2 shrink-0"><button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full border cursor-pointer ${c.locked?"bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100":"bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"}" onclick="toggleClassLock('${c.id}',this)">${c.locked?"🔓 Mở khóa":"🔒 Khóa kỷ yếu"}</button>${c.locked?"":`<button type="button" class="underline text-sm" onclick="confirmDel('${esc(c.name)}',async()=>{await purgeClass('${c.id}');route()})">xóa</button>`}</div></div>`).join("")}</div>
+  <div class="card p-3 mb-4"><b>Lớp</b>${activeClasses.map(c=>`<div class="flex justify-between items-center gap-2 py-1.5 flex-wrap border-b last:border-b-0 border-slate-100"><div class="flex items-center gap-2 flex-wrap min-w-0"><a href="#/c/${c.id}" class="underline">${esc(c.name)} · ${esc(c.year)} · mã ${c.code}</a>${c.creatorName?`<span class="text-xs opacity-70">· Tạo bởi: ${esc(c.creatorName)}</span>`:""}${c.locked?`<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">🔒 Đã khóa</span>`:""}</div><div class="flex items-center gap-2 shrink-0"><button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full border cursor-pointer ${c.locked?"bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100":"bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"}" onclick="toggleClassLock('${c.id}',this)">${c.locked?"🔓 Mở khóa":"🔒 Khóa kỷ yếu"}</button>${c.locked?"":`<button type="button" class="underline text-sm" onclick="confirmDel('${esc(c.name)}',async()=>{await purgeClass('${c.id}');route()})">xóa</button>`}</div></div>`).join("")}</div>
   <div class="card p-3 mb-4">
     <b class="block mb-2.5">💬 Cấu hình Hỗ Trợ & HDSD</b>
     <div class="flex items-center justify-between gap-2 mb-1">
@@ -2999,6 +3099,19 @@ function adminPage(){
     <div class="flex gap-2 flex-wrap">
       <button type="button" class="btn sun text-sm flex-1" onclick="saveHomeBg(this)">💾 Lưu ảnh nền Home</button>
       ${bg?`<button type="button" class="btn ghost text-sm" onclick="clearHomeBg(this)">🗑 Xóa ảnh nền (về mặc định)</button>`:""}
+    </div>
+  </div>`})()}
+  ${(()=>{const rawFav=(cfg().faviconUrl||"").trim(),favPrev=formatFaviconUrl(rawFav)||DEFAULT_FAVICON;return`<div class="card p-3 mb-4">
+    <b class="block mb-2.5">🔖 Icon tab trình duyệt (Favicon)</b>
+    <div class="flex items-center gap-3 mb-3">
+      <img src="${esc(favPrev)}" width="48" height="48" class="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-slate-100 shrink-0" alt="Xem trước Favicon">
+      <span class="text-xs opacity-75">${rawFav?"Đang dùng Favicon tùy chỉnh":"Đang dùng Favicon mặc định"}</span>
+    </div>
+    <label class="block mb-2 text-xs font-bold">Cách 1 – Chọn ảnh từ máy (tự cắt vuông 192×192)<input id="ad-fav-file" type="file" accept="image/*" class="inp mt-1 font-normal text-sm"></label>
+    <label class="block mb-3 text-xs font-bold">Cách 2 – Hoặc dán link ảnh trực tiếp<input id="ad-fav-url" type="url" placeholder="https://.../logo.png" value="${esc(rawFav)}" class="inp mt-1 font-normal text-sm"></label>
+    <div class="flex gap-2 flex-wrap">
+      <button type="button" class="btn sun text-sm flex-1" onclick="saveFavicon(this)">💾 Lưu Favicon</button>
+      <button type="button" class="btn ghost text-sm" onclick="clearFavicon(this)">🗑 Về mặc định</button>
     </div>
   </div>`})()}
   <button type="button" class="btn ghost" onclick="adLogout()">Đăng xuất</button>`}
@@ -3324,6 +3437,7 @@ window.route=async function(){
 
 /* ============ KHỞI ĐỘNG ============ */
 await db.load();
+applyFavicon();
 renderHelpWidget();
 renderMaintBanner();
 applyHomeBg(!location.hash.replace(/^#\/?/,"").split("/")[0]);
