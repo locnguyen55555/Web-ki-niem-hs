@@ -484,23 +484,78 @@ const by=(c,k,v)=>S[c].filter(x=>!x.trashed&&x[k]===v);
 const get=(c,id)=>S[c].find(x=>x.id===id);
 
 /* ============ ẢNH ============ */
-const opt=(u,w)=>{if(!u||typeof u!=="string")return"";return u.includes("/upload/")?u.replace("/upload/",`/upload/f_auto,q_auto${w?",w_"+w:""}/`):u};
+const opt=(u,w)=>{
+  if(!u||typeof u!=="string")return"";
+  if(!u.includes("/upload/"))return u;
+  const tier=!w?0:(w<=400?400:(w<=900?800:1600));
+  return u.replace("/upload/",`/upload/f_auto,q_auto,c_limit${tier?",w_"+tier:""}/`);
+};
 // #258 – img với skeleton shimmer
 const img=(u,w,cls="")=>`<div class="blur-up ${cls}"><img loading="lazy" src="${esc(opt(u,w))}" onload="this.classList.add('ok')" onerror="this.classList.add('ok')" alt=""></div>`;
 // img raw (không wrapper)
 const imgRaw=(u,w,cls="")=>`<img loading="lazy" class="blur-up-img ${cls}" src="${esc(opt(u,w))}" onload="this.classList.add('ok')" onerror="this.classList.add('ok')" alt="">`;
+
+async function compressImageFile(file,{maxDim=1920,quality=0.85}={}){
+  if(!file||file.type==="image/gif"||/\.gif$/i.test(file.name||""))return file;
+  if(file.size<=250*1024)return file;
+  let cleanup=()=>{};
+  try{
+    let src,w,h;
+    try{
+      const b=await createImageBitmap(file);
+      src=b;w=b.width;h=b.height;cleanup=()=>b.close?.();
+    }catch{
+      const url=URL.createObjectURL(file);
+      cleanup=()=>{try{URL.revokeObjectURL(url)}catch{}};
+      src=await new Promise((res,rej)=>{
+        const im=new Image();
+        im.onload=()=>res(im);
+        im.onerror=()=>rej(new Error("decode_err"));
+        im.src=url;
+      });
+      w=src.naturalWidth;h=src.naturalHeight;
+    }
+    if(!w||!h)return file;
+    const maxSide=Math.max(w,h),scale=maxSide>maxDim?(maxDim/maxSide):1;
+    const tw=Math.max(1,Math.round(w*scale)),th=Math.max(1,Math.round(h*scale));
+    const c=document.createElement("canvas");c.width=tw;c.height=th;
+    const ctx=c.getContext("2d");if(!ctx)return file;
+    ctx.drawImage(src,0,0,tw,th);
+    let mime="image/webp",ext=".webp";
+    let blob=await new Promise(r=>c.toBlob(r,mime,quality));
+    if(!blob||!blob.size||(blob.type&&blob.type!=="image/webp")){
+      mime="image/jpeg";ext=".jpg";
+      blob=await new Promise(r=>c.toBlob(r,mime,quality));
+    }
+    if(!blob||!blob.size||blob.size>=file.size)return file;
+    const base=(file.name||"image").replace(/\.[^.]+$/,"")||"image";
+    return new File([blob],base+ext,{type:mime});
+  }catch{
+    return file;
+  }finally{
+    cleanup();
+  }
+}
 
 async function uploadImage(file,{crop=false,size=256,onProgress=()=>{},btn=null,loadingText="Đang tải ảnh..."}={}){
   if(isReadOnly()){const msg=maintText();toastErr(msg);throw new Error(msg)}
   if(!file)throw new Error("Chưa chọn file ảnh.");
   if(!file.size)throw new Error("File ảnh bị rỗng (0 byte).");
   if(file.type&&!file.type.startsWith("image/"))throw new Error("Vui lòng chỉ chọn file ảnh (JPG, PNG, WebP...).");
-  if(file.size>10*1024*1024)throw new Error("Ảnh quá lớn (tối đa 10MB).");
+  if(file.size>20*1024*1024)throw new Error("Ảnh quá lớn (tối đa 20MB).");
   const prevText=btn?btn.innerHTML:"",prevDisabled=btn?btn.disabled:false;
   if(btn){btn.disabled=true;btn.style.opacity="0.7";btn.textContent=loadingText}
   try{
-    const target=crop?await cropSquare(file,size):file;
+    let target;
+    if(crop){
+      target=await cropSquare(file,size);
+    }else{
+      if(btn)btn.textContent="Đang tối ưu ảnh...";
+      target=await compressImageFile(file,{maxDim:1920,quality:0.85});
+      if(btn)btn.textContent=loadingText;
+    }
     if(!target||!target.size)throw new Error("Ảnh sau khi xử lý bị rỗng.");
+    if(target.size>10*1024*1024)throw new Error("Ảnh sau tối ưu vẫn vượt quá 10MB.");
     if(!CL){
       return await new Promise((res,rej)=>{
         let p=0;const t=setInterval(()=>{
@@ -1711,31 +1766,40 @@ async function ups(files,cid,mid,eid=null){
   dr?.classList.add("is-uploading");
   let okCount=0,failCount=0,lastErr="";
   try{
-    await Promise.all(files.map(async(f,i)=>{
+    const rows=files.map((f,i)=>{
       const li=document.createElement("li");li.className="kyup-row";
       li.innerHTML=`<div class="flex-1 min-w-0 text-left"><span class="kyup-name block">${esc(f.name)}</span><span class="kyup-err hidden" id="kyup-err-${i}"></span></div><span class="kyup-pct" id="kyup-pct-${i}">0%</span><span class="kyup-bar" id="kyup-bar-${i}" style="transform:scaleX(0)"></span>`;
       box.appendChild(li);
-      try{
-        const u=await uploadImage(f,{onProgress:p=>{
-          const bar=document.getElementById("kyup-bar-"+i),pct=document.getElementById("kyup-pct-"+i);
-          if(bar)bar.style.transform=`scaleX(${p/100})`;if(pct)pct.textContent=Math.round(p)+"%";
-        }});
-        const uploaderMemberId=store("me_"+cid)||mid||null;
-        const rec=eid
-          ?{id:uid(),classId:cid,memberId:null,eventId:eid,url:u,hearts:0,likedBy:[],likeLog:[],createdAt:Date.now(),devId,uploaderMemberId}
-          :{id:uid(),classId:cid,memberId:mid||null,url:u,hearts:0,likedBy:[],likeLog:[],createdAt:Date.now(),devId,uploaderMemberId};
-        await db.set("photos",rec);
-        okCount++;
-        li.classList.add("done");const pct=document.getElementById("kyup-pct-"+i);if(pct)pct.textContent="✔";
-      }catch(e){
-        failCount++;
-        lastErr=e?.message||"Lỗi tải ảnh";
-        li.classList.add("fail");
-        const pct=document.getElementById("kyup-pct-"+i),errEl=document.getElementById("kyup-err-"+i);
-        if(pct)pct.textContent="✕";
-        if(errEl){errEl.textContent=lastErr;errEl.classList.remove("hidden")}
+      return li;
+    });
+    let cursor=0;
+    const worker=async()=>{
+      while(cursor<files.length){
+        const i=cursor++;
+        const f=files[i],li=rows[i];
+        try{
+          const u=await uploadImage(f,{onProgress:p=>{
+            const bar=document.getElementById("kyup-bar-"+i),pct=document.getElementById("kyup-pct-"+i);
+            if(bar)bar.style.transform=`scaleX(${p/100})`;if(pct)pct.textContent=Math.round(p)+"%";
+          }});
+          const uploaderMemberId=store("me_"+cid)||mid||null;
+          const rec=eid
+            ?{id:uid(),classId:cid,memberId:null,eventId:eid,url:u,hearts:0,likedBy:[],likeLog:[],createdAt:Date.now(),devId,uploaderMemberId}
+            :{id:uid(),classId:cid,memberId:mid||null,url:u,hearts:0,likedBy:[],likeLog:[],createdAt:Date.now(),devId,uploaderMemberId};
+          await db.set("photos",rec);
+          okCount++;
+          li.classList.add("done");const pct=document.getElementById("kyup-pct-"+i);if(pct)pct.textContent="✔";
+        }catch(e){
+          failCount++;
+          lastErr=e?.message||"Lỗi tải ảnh";
+          li.classList.add("fail");
+          const pct=document.getElementById("kyup-pct-"+i),errEl=document.getElementById("kyup-err-"+i);
+          if(pct)pct.textContent="✕";
+          if(errEl){errEl.textContent=lastErr;errEl.classList.remove("hidden")}
+        }
       }
-    }));
+    };
+    await Promise.all(Array.from({length:Math.min(2,files.length)},worker));
   }finally{
     ups._busy=false;
     dr?.classList.remove("is-uploading");
@@ -2944,7 +3008,7 @@ function adminPage(){
   const photosCount=activePhotos.length;
   const avatarsCount=activeMembers.filter(m=>!!(m.avatar&&String(m.avatar).trim())).length;
   const coversCount=activeSchools.filter(s=>!!(s.cover&&String(s.cover).trim())).length+activeClasses.filter(c=>!!(c.cover&&String(c.cover).trim())).length;
-  const photosMB=photosCount*1.5,coversMB=coversCount*1,avatarsMB=avatarsCount*0.5;
+  const photosMB=photosCount*0.45,coversMB=coversCount*0.4,avatarsMB=avatarsCount*0.25;
   const totalMB=photosMB+coversMB+avatarsMB;
   const usedPct=Math.min(100,(totalMB/25600)*100);
   const pPct=Math.min(100,(photosMB/25600)*100),cPct=Math.min(100,(coversMB/25600)*100),aPct=Math.min(100,(avatarsMB/25600)*100);
