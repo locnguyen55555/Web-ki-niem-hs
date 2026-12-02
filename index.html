@@ -857,10 +857,17 @@ async function purgeClass(cid){
     try{sessionStorage.removeItem("mod_"+cid)}catch{}
     return;
   }
+  const removedUrls=[
+    c?.cover,
+    ...(c?.events||[]).map(e=>e?.cover),
+    ...byAll("members","classId",cid).map(m=>m?.avatar),
+    ...byAll("photos","classId",cid).map(p=>p?.url)
+  ];
   for(const k of["members","photos","videos","notes"]){
     for(const x of byAll(k,"classId",cid))await db.del(k,x.id);
   }
   if(c)await db.del("classes",cid);
+  await recordDeletedCloudinaryUrls(removedUrls);
   clearClassAuth(cid);
   try{localStorage.removeItem("me_"+cid)}catch{}
   try{sessionStorage.removeItem("mod_"+cid)}catch{}
@@ -1152,7 +1159,7 @@ function schoolPage(id){const s=get("schools",id);if(!s)return"<p>Không tìm th
   <div class="grid gap-3 sm:grid-cols-2">${cl.map(c=>`<a href="#/c/${c.id}" class="card group relative block overflow-hidden aspect-[16/10] bg-slate-900">${c.cover?`<img loading="lazy" src="${esc(opt(c.cover,800))}" class="absolute inset-0 w-full h-full object-cover transition-all duration-500 group-hover:scale-105" onload="this.style.filter='none'" onerror="this.style.filter='none'" style="filter:blur(10px)" alt="Ảnh bìa lớp ${esc(c.name)}"><div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10 pointer-events-none"></div>`:`<div class="absolute inset-0" style="background:linear-gradient(135deg,#1d2a4a 0%,#3b5588 55%,#ff5d73 100%)"></div>`}<span class="absolute top-2.5 left-2.5 z-[1] px-2.5 py-0.5 rounded-full text-xs font-bold text-white bg-black/45 backdrop-blur-sm">${esc(c.year)}</span>${c.locked?`<span class="absolute top-2.5 right-2.5 z-[1] px-2.5 py-0.5 rounded-full text-xs font-bold text-amber-100 bg-black/60 backdrop-blur-sm">Lưu trữ</span>`:""}<div class="absolute inset-x-0 bottom-0 z-[1] p-3.5 text-white"><div class="hand text-4xl leading-none drop-shadow">${esc(c.name)}</div>${c.note?`<div class="text-xs sm:text-sm text-white/90 mt-1 line-clamp-2 drop-shadow">${esc(c.note)}</div>`:""}</div></a>`).join("")||"<p>Chưa có lớp nào.</p>"}</div>
   ${isAdmin()?`<button class="btn ghost mt-6" onclick="delSchool('${id}')">Xóa trường (Admin)</button>`:""}`}
 window.yearF=yearF;Object.defineProperty(window,"yearF",{get:()=>yearF,set:v2=>yearF=v2});window.route=route;
-window.delSchool=id=>confirmDel(get("schools",id).name,async()=>{await db.del("schools",id);location.hash="#/"});
+window.delSchool=id=>confirmDel(get("schools",id).name,async()=>{const removedUrls=[get("schools",id)?.cover];await db.del("schools",id);await recordDeletedCloudinaryUrls(removedUrls);location.hash="#/"});
 window.newClass=sid=>{
   if(guardMaint())return;
   const lim=cfg().limit;if(!isAdmin()&&myClassCount()>=lim)return toast(`Thiết bị này đã tạo đủ ${lim} lớp.`);
@@ -1647,7 +1654,10 @@ window.delItem=(c,id,l)=>{
       toast("Đã chuyển vào Thùng rác");
       return false;
     }
-    await db.del(c,id);redraw?.();window.route();
+    const removedUrls=c==="members"&&isAdmin()?[get("members",id)?.avatar]:[];
+    await db.del(c,id);
+    if(removedUrls.length)await recordDeletedCloudinaryUrls(removedUrls);
+    redraw?.();window.route();
   });
 };
 
@@ -2817,8 +2827,10 @@ window.clearHomeBg=async btn=>{
   try{
     const c=cfg();
     c.id=c.id||"cfg";
+    const prevHomeBg=c.homeBg;
     delete c.homeBg;delete c.homeBgTone;
     await db.set("settings",c);
+    if(prevHomeBg)await recordDeletedCloudinaryUrls([prevHomeBg]);
     toast("Đã khôi phục nền Trang chủ mặc định");
     window.route();
   }catch(e){toastErr(e?.message||"Không thể khôi phục nền mặc định.")}
@@ -2874,8 +2886,10 @@ window.clearFavicon=async btn=>{
   try{
     const c=cfg();
     c.id=c.id||"cfg";
+    const prevFavicon=c.faviconUrl;
     delete c.faviconUrl;
     await db.set("settings",c);
+    if(prevFavicon)await recordDeletedCloudinaryUrls([prevFavicon]);
     applyFavicon();
     toast("Đã khôi phục Favicon mặc định");
     window.route();
@@ -3052,9 +3066,10 @@ function adminPage(){
       <button type="button" class="btn ghost text-sm" onclick="saveMaintMsg(this)">💾 Lưu nội dung thông báo</button>
     </div>
   </div>`;
+  const pendingDelCount=getDeletedAssetsDoc().publicIds.length;
   return`${crumbs([["Trang chủ","#/"],["Admin"]])}${head("Bảng điều khiển")}
   <div class="grid grid-cols-2 gap-3 mb-4">${[["Trường",activeSchools.length],["Lớp",activeClasses.length],["Thành viên",activeMembers.length],["Ảnh",activePhotos.length]].map(([l,n])=>`<div class="card p-3 text-center"><div class="hand text-5xl" data-n="${n}">${n}</div>${l}</div>`).join("")}</div>
-  <div class="card p-3 mb-4">${storageBar}<button type="button" class="btn ghost text-xs sm:text-sm mt-3 w-full" onclick="exportUsedAssets(this)">📦 Xuất danh sách ảnh đang dùng (used_assets.json)</button><p class="text-[11px] opacity-65 mt-1.5">Dùng file này với tool dọn ảnh thừa trên máy tính. Danh sách tự động giữ lại cả ảnh đang nằm trong Thùng rác.</p></div>
+  <div class="card p-3 mb-4">${storageBar}<button type="button" class="btn ghost text-xs sm:text-sm mt-3 w-full" onclick="exportUsedAssets(this)">📦 Xuất danh sách ảnh đang dùng (used_assets.json)</button><p class="text-[11px] opacity-65 mt-1.5">Dùng file này với tool dọn ảnh thừa trên máy tính. Danh sách tự động giữ lại cả ảnh đang nằm trong Thùng rác.</p><div class="mt-2.5 pt-2 border-t border-slate-200/80 flex items-center justify-between gap-2 flex-wrap"><p class="text-[11px] ${pendingDelCount>0?"font-bold text-rose-700":"opacity-65"}">Đang có ${pendingDelCount} ảnh chờ xóa trên Cloudinary (từ các mục Admin đã xóa vĩnh viễn).</p>${pendingDelCount>0?`<button type="button" class="btn ghost text-[11px] !px-2.5 !py-1 shrink-0" onclick="clearDeletedAssetsQueue(this)">🧹 Đã dọn xong trên Cloudinary (Xóa danh sách chờ)</button>`:""}</div></div>
   ${maintCard}
   ${trashCard}
   <div class="card p-3 mb-4"><b>Giới hạn lớp / thiết bị</b><div class="flex gap-2 mt-2"><input id="lim" type="number" min="1" class="inp" value="${cfg().limit}"><button class="btn" onclick="setLim()">Lưu</button></div><button class="btn ghost text-sm mt-2" onclick="resetDev()">Mở khóa thiết bị này</button></div>
@@ -3201,6 +3216,68 @@ function extractCloudinaryPublicId(url){
   joined=joined.replace(/\.(?:jpe?g|png|webp|gif|heic|jfif|avif|bmp|svg)$/i,"");
   return joined||null;
 }
+function getDeletedAssetsDoc(){
+  const doc=S.settings?.find(s=>s&&s.id==="cloudinary_trash");
+  return{
+    id:"cloudinary_trash",
+    publicIds:Array.isArray(doc?.publicIds)?[...doc.publicIds]:[],
+    urls:Array.isArray(doc?.urls)?[...doc.urls]:[],
+    updatedAt:typeof doc?.updatedAt==="number"?doc.updatedAt:0
+  };
+}
+async function recordDeletedCloudinaryUrls(rawUrls=[]){
+  if(!isAdmin())return;
+  const pidSet=new Set();
+  const urlSet=new Set();
+  for(const raw of(Array.isArray(rawUrls)?rawUrls:[])){
+    if(typeof raw!=="string")continue;
+    const clean=raw.trim();
+    if(!clean)continue;
+    const pid=extractCloudinaryPublicId(clean);
+    if(pid){
+      pidSet.add(pid);
+      urlSet.add(clean);
+    }
+  }
+  if(!pidSet.size)return;
+  try{
+    const cur=getDeletedAssetsDoc();
+    const nextDoc={
+      id:"cloudinary_trash",
+      publicIds:[...new Set([...cur.publicIds,...pidSet])],
+      urls:[...new Set([...cur.urls,...urlSet])],
+      updatedAt:Date.now()
+    };
+    await db.set("settings",nextDoc);
+  }catch(e){
+    console.warn("recordDeletedCloudinaryUrls:",e);
+  }
+}
+window.clearDeletedAssetsQueue=btn=>{
+  if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
+  const cur=getDeletedAssetsDoc();
+  const count=cur.publicIds.length;
+  if(!count&&!cur.urls.length)return toast("Danh sách chờ xóa trên Cloudinary đang trống.");
+  sheet(`<h3 class="hand text-3xl mb-2" style="color:var(--ink)">🧹 Xóa danh sách chờ dọn</h3>
+    <p class="text-sm mb-4 leading-relaxed">Bạn đã chạy xong tool <code>clean_cloudinary.py</code> để xóa <b>${count} ảnh</b> trên Cloudinary chưa? Bấm xác nhận sẽ làm trống danh sách chờ xóa trên Firebase.</p>
+    <div class="flex gap-2">
+      <button id="cdq-cancel" type="button" class="btn ghost flex-1">Hủy</button>
+      <button id="cdq-ok" type="button" class="btn flex-1" style="background:var(--coral);color:#fff">Xác nhận làm trống</button>
+    </div>`);
+  $("#cdq-cancel").onclick=closeSheet;
+  const okBtn=$("#cdq-ok");
+  okBtn.onclick=async()=>{
+    if(okBtn.disabled)return;
+    const prev=okBtn.innerHTML;okBtn.disabled=true;okBtn.textContent="Đang xóa...";
+    try{
+      await db.set("settings",{id:"cloudinary_trash",publicIds:[],urls:[],updatedAt:Date.now()});
+      closeSheet();
+      toast("Đã xóa danh sách ảnh chờ dọn trên Cloudinary");
+      window.route();
+    }catch(e){toastErr(e?.message||"Không thể xóa danh sách chờ.")}
+    finally{if(okBtn.isConnected){okBtn.disabled=false;okBtn.innerHTML=prev}}
+  };
+};
 window.exportUsedAssets=async btn=>{
   if(!isAdmin())return toastErr("Chỉ Admin mới có quyền này.");
   if(btn?.disabled)return;
@@ -3234,6 +3311,25 @@ window.exportUsedAssets=async btn=>{
     }
     urls.sort();
     const publicIds=[...pidSet].sort();
+    const trashDoc=getDeletedAssetsDoc();
+    const usedIdSet=new Set(publicIds);
+    const usedUrlSet=new Set(urls);
+    const delPidSet=new Set();
+    for(const p of(trashDoc.publicIds||[])){
+      const s=typeof p==="string"?p.trim():"";
+      if(s&&!usedIdSet.has(s))delPidSet.add(s);
+    }
+    const delUrlSet=new Set();
+    for(const u of(trashDoc.urls||[])){
+      const s=normUrl(u);
+      if(!s)continue;
+      const pid=extractCloudinaryPublicId(s);
+      if(!pid||usedIdSet.has(pid))continue;
+      delPidSet.add(pid);
+      if(!usedUrlSet.has(s))delUrlSet.add(s);
+    }
+    const deletedPublicIds=[...delPidSet].sort();
+    const deletedUrls=[...delUrlSet].sort();
     const payload={
       exportedAt:new Date().toISOString(),
       exportedTimestamp:Date.now(),
@@ -3248,10 +3344,13 @@ window.exportUsedAssets=async btn=>{
         memberAvatars:cMembers.length,
         settings:cSettings.length,
         totalUniqueUrls:allSet.size,
-        totalCloudinaryPublicIds:publicIds.length
+        totalCloudinaryPublicIds:publicIds.length,
+        pendingDeletedCloudinary:deletedPublicIds.length
       },
       publicIds,
-      urls
+      urls,
+      deletedPublicIds,
+      deletedUrls
     };
     const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
     const blobUrl=URL.createObjectURL(blob);
@@ -3259,7 +3358,7 @@ window.exportUsedAssets=async btn=>{
     a.href=blobUrl;a.download="used_assets.json";
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(blobUrl),1000);
-    toast(`Đã xuất used_assets.json (${publicIds.length} ảnh Cloudinary đang dùng)`);
+    toast(`Đã xuất used_assets.json (${publicIds.length} ảnh đang dùng, ${deletedPublicIds.length} ảnh chờ xóa trên Cloudinary)`);
   }catch(e){toastErr(e?.message||"Không thể xuất danh sách ảnh đang dùng.")}
   finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=prev}}
 };
@@ -3377,11 +3476,20 @@ window.deleteTrashOne=async(col,id,cid)=>{
     if(col==="events"){
       const c=get("classes",cid);
       if(!c)return toastErr("Không tìm thấy lớp chứa sự kiện.");
-      for(const p of byAll("photos","classId",cid).filter(x=>x.eventId===id))await db.del("photos",p.id);
+      const ev=(c.events||[]).find(x=>x&&x.id===id);
+      const evPhotos=byAll("photos","classId",cid).filter(x=>x.eventId===id);
+      const removedUrls=[ev?.cover,...evPhotos.map(p=>p.url)];
+      for(const p of evPhotos)await db.del("photos",p.id);
       c.events=(c.events||[]).filter(x=>x&&x.id!==id);
       await db.set("classes",c);
-    }else if(col==="classes")await purgeClass(id);
-    else await db.del(col,id);
+      await recordDeletedCloudinaryUrls(removedUrls);
+    }else if(col==="classes"){
+      await purgeClass(id);
+    }else{
+      const removedUrls=col==="photos"?[get("photos",id)?.url]:[];
+      await db.del(col,id);
+      if(removedUrls.length)await recordDeletedCloudinaryUrls(removedUrls);
+    }
     toast("Đã xóa vĩnh viễn khỏi Firebase");
     window.route();
   }catch(e){toastErr(e?.message||"Không thể xóa vĩnh viễn.")}
@@ -3413,6 +3521,29 @@ window.emptyTrash=()=>{
     const prev=okBtn.innerHTML;okBtn.disabled=true;okBtn.textContent="Đang xóa...";
     try{
       const cur=collectTrash();
+      const removedUrls=[];
+      for(const{col,id}of cur.filter(x=>x.col!=="events")){
+        if(col==="photos"){
+          removedUrls.push(get("photos",id)?.url);
+        }else if(col==="classes"){
+          const clsObj=get("classes",id);
+          if(clsObj){
+            removedUrls.push(clsObj.cover);
+            for(const ev of(clsObj.events||[]))removedUrls.push(ev?.cover);
+          }
+          for(const m of byAll("members","classId",id))removedUrls.push(m?.avatar);
+          for(const p of byAll("photos","classId",id))removedUrls.push(p?.url);
+        }
+      }
+      for(const c of S.classes.filter(isActive)){
+        const trashedEvs=(c.events||[]).filter(e=>e?.trashed===true);
+        if(!trashedEvs.length)continue;
+        const clsPhotos=byAll("photos","classId",c.id);
+        for(const ev of trashedEvs){
+          removedUrls.push(ev?.cover);
+          for(const p of clsPhotos)if(p.eventId===ev.id)removedUrls.push(p?.url);
+        }
+      }
       for(const{col,id}of cur.filter(x=>x.col!=="events")){
         if(col==="classes"){
           for(const k of["members","photos","videos","notes"]){
@@ -3436,6 +3567,7 @@ window.emptyTrash=()=>{
         c.events=(c.events||[]).filter(e=>!e?.trashed);
         await db.set("classes",c);
       }
+      await recordDeletedCloudinaryUrls(removedUrls);
       closeSheet();
       toast("Đã dọn sạch thùng rác trên Firebase ✔");
       window.route();
