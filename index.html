@@ -87,6 +87,18 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:var(--sky);color:var(--i
 .sheet>div{background:var(--paper);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:1.2rem;animation:up .3s}
 @keyframes up{from{transform:translateY(100%)}}
 @media(min-width:640px){.sheet{align-items:center}.sheet>div{border-radius:22px}}
+.sheet>div{position:relative}
+.kysheet-x{
+  position:sticky;top:0;float:right;z-index:10;
+  width:34px;height:34px;border-radius:999px;
+  border:2px solid var(--ink);background:#fff;color:var(--ink);
+  font-size:15px;font-weight:800;line-height:1;
+  display:grid;place-items:center;cursor:pointer;
+  margin:0 0 6px 8px;
+  box-shadow:0 2px 8px rgba(29,42,74,.14);
+  touch-action:manipulation;
+}
+.kysheet-x:hover,.kysheet-x:active{background:var(--coral);border-color:var(--coral);color:#fff}
 
 /* ===== #474 – Music player glass ===== */
 #mp{
@@ -857,7 +869,7 @@ const getPhotoScope=p=>p?.memberId?"member":(p?.eventId?"youth":"group");
 const isPhotoUploader=p=>{
   if(!p)return false;
   const myMid=p.classId?store("me_"+p.classId):null;
-  if(p.memberId&&sessionStorage.getItem("pin_"+p.memberId)==="1")return true;
+  if(p.memberId)return sessionStorage.getItem("pin_"+p.memberId)==="1";
   if(p.uploaderMemberId){
     if(myMid&&myMid===p.uploaderMemberId)return true;
     if(sessionStorage.getItem("pin_"+p.uploaderMemberId)==="1")return true;
@@ -1027,8 +1039,9 @@ function calcDeleteVote(c){
 }
 
 /* ============ MODAL / SHEET ============ */
-const sheet=(html,locked=false)=>{$("#modal").innerHTML=`<div class="sheet" ${locked?'data-locked="1"':'onclick="if(event.target===this)closeSheet()"'}><div>${html}</div></div>`};
+const sheet=(html,locked=false)=>{const xBtn=locked?"":`<button type="button" class="kysheet-x" onclick="closeSheet()" aria-label="Đóng" title="Đóng">✕</button>`;$("#modal").innerHTML=`<div class="sheet" ${locked?'data-locked="1"':'onclick="if(event.target===this)closeSheet()"'}><div>${xBtn}${html}</div></div>`};
 window.closeSheet=()=>$("#modal").innerHTML="";
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const s=$("#modal .sheet");if(s&&s.dataset.locked!=="1")closeSheet()});
 const field=(id,l,ph="",t="text")=>`<label class="block mb-3 text-sm font-bold">${l}<input id="${id}" type="${t}" placeholder="${ph}" class="inp mt-1 font-normal"></label>`;
 const v=id=>$("#"+id).value.trim();
 
@@ -2614,7 +2627,7 @@ window.newMember=(cid,prefill="")=>{
     }catch(e){showErr(e?.message||"Có lỗi xảy ra khi tạo trang cá nhân.")}
     finally{if(okBtn.isConnected){okBtn.disabled=false;okBtn.innerHTML=prev}}}};
 
-function memberPage(id){const m=get("members",id);if(!m||m.trashed)return"<p>Không tìm thấy.</p>";const c=get("classes",m.classId);if(!c||c.trashed)return"<p>Lớp này không tồn tại hoặc đã bị xóa.</p>";const ro=isReadOnly(),locked=isClassLocked(m.classId),canEdit=canEditMember(m)&&!ro&&!locked,allowLikers=canViewLikers(m),ph=by("photos","memberId",id),totalHearts=ph.reduce((sum,p)=>sum+(Number(p.hearts)||0),0),q=(m.quote||"").trim(),qAlign=q.includes("\n")||q.length>50?"text-left":"text-center";
+function memberPage(id){const m=get("members",id);if(!m||m.trashed)return"<p>Không tìm thấy.</p>";const c=get("classes",m.classId);if(!c||c.trashed)return"<p>Lớp này không tồn tại hoặc đã bị xóa.</p>";const ro=isReadOnly(),locked=isClassLocked(m.classId),isOwner=isMemberOwner(m),canEdit=canEditMember(m)&&!ro&&!locked,allowLikers=canViewLikers(m),ph=by("photos","memberId",id),totalHearts=ph.reduce((sum,p)=>sum+(Number(p.hearts)||0),0),q=(m.quote||"").trim(),qAlign=q.includes("\n")||q.length>50?"text-left":"text-center";
   const heartSvg=`<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#ff3b5c" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
   const badgeCls="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border-2 border-[var(--ink)] font-bold text-xs sm:text-sm whitespace-nowrap shrink-0";
   const heartBox=allowLikers
@@ -2624,11 +2637,12 @@ function memberPage(id){const m=get("members",id);if(!m||m.trashed)return"<p>Kh�
   const heartRow=`<div class="flex items-center gap-1.5 flex-wrap justify-center">${heartBox}${photoQuotaBadge(mCur,mLim)}</div>`;
   const upBtn=`<button type="button" id="drop" class="btn sun !px-2.5 sm:!px-4 !py-2 text-xs sm:text-sm whitespace-nowrap inline-flex items-center gap-1" style="border:2px solid transparent" ondragover="event.preventDefault()"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 19H7a4.5 4.5 0 0 1-.5-9 6.5 6.5 0 0 1 12.5-1.5A5 5 0 0 1 19 19h-1.5M12 12v9M9 15l3-3 3 3"/></svg><span>＋ Tải ảnh lên album</span></button>`;
   const disabledUpBtn=`<button type="button" disabled class="btn ghost opacity-60 cursor-not-allowed !px-2.5 sm:!px-4 !py-2 text-xs sm:text-sm whitespace-nowrap" title="Đã đạt giới hạn ảnh">🚫 Đã đạt ${mCur}/${mLim} ảnh</button>`;
+  const logoutBtn=isOwner?`<button type="button" class="btn ghost !px-2.5 sm:!px-3.5 !py-2 text-xs sm:text-sm whitespace-nowrap" style="border-color:var(--coral);color:var(--coral)" onclick="memberLogout('${esc(id)}')">Đăng xuất</button>`:"";
   const memNotice=canEdit&&mLim!==null&&mCur>=mLim?photoLimitBanner("Album cá nhân",mCur,mLim,adm):"";
   const memBar=(ro||locked)
-    ?`<div class="flex items-center justify-center mb-3">${heartRow}</div>`
+    ?`<div class="flex flex-col items-center gap-2 mb-3">${heartRow}${logoutBtn}</div>`
     :(canEdit
-      ?`<div class="flex items-center justify-between gap-1.5 sm:gap-2 mb-3 flex-wrap"><button type="button" class="btn ghost !px-2.5 sm:!px-4 !py-2 text-xs sm:text-sm whitespace-nowrap" onclick="editMember('${id}')">✎ Chỉnh sửa hồ sơ</button>${heartRow}${mBlocked?disabledUpBtn:upBtn}</div>${memNotice}${mBlocked?"":`<input id="fi" type="file" multiple accept="image/*" hidden><ul class="kyup-list mb-3" id="up"></ul>`}`
+      ?`<div class="flex items-center justify-between gap-1.5 sm:gap-2 mb-3 flex-wrap"><div class="flex items-center gap-1.5 flex-wrap"><button type="button" class="btn ghost !px-2.5 sm:!px-4 !py-2 text-xs sm:text-sm whitespace-nowrap" onclick="editMember('${id}')">✎ Chỉnh sửa hồ sơ</button>${logoutBtn}</div>${heartRow}${mBlocked?disabledUpBtn:upBtn}</div>${memNotice}${mBlocked?"":`<input id="fi" type="file" multiple accept="image/*" hidden><ul class="kyup-list mb-3" id="up"></ul>`}`
       :`<div class="flex items-center justify-between gap-2 mb-3 flex-wrap"><button type="button" class="btn ghost text-sm" onclick="pinLogin('${id}')">Đây là trang của tôi</button>${heartRow}</div>`);
   return`${crumbs([["Trang chủ","#/"],[c.name,"#/c/"+c.id],[m.name]])}${locked?lockedBannerHtml():""}<div class="text-center"><div class="w-28 h-28 rounded-full overflow-hidden mx-auto bg-white border-4 border-white shadow${m.avatar?" cursor-zoom-in transition-transform hover:scale-105":""}" ${m.avatar?`title="Bấm để phóng to ảnh đại diện" onclick="viewMemberAvatar('${id}')"`:""}>${m.avatar?`<img loading="lazy" src="${esc(opt(m.avatar,240))}" class="w-full h-full object-cover" alt="${esc(m.name)}">`:""}</div>${head(m.name)}${q?`<div class="max-w-lg mx-auto mt-2 mb-4 px-4 py-3 rounded-2xl bg-white/85 border border-slate-200/80 shadow-sm text-sm text-[var(--ink)] ${qAlign} whitespace-pre-line break-words leading-relaxed">${esc(m.quote)}</div>`:""}</div>
   ${memBar}
@@ -2736,9 +2750,32 @@ window.pinLogin=id=>{
   okBtn?.addEventListener("click",verifyPin);
 };
 
+window.memberLogout=id=>{
+  const m=get("members",id);
+  try{sessionStorage.removeItem("pin_"+id)}catch{}
+  if(m?.classId){
+    if(store("me_"+m.classId)===id){
+      try{localStorage.removeItem("me_"+m.classId)}catch{}
+    }
+    const c=get("classes",m.classId);
+    if(c?.ownerMemberId===id){
+      try{sessionStorage.removeItem("mod_"+m.classId)}catch{}
+    }
+  }
+  closeSheet();
+  toast("Đã đăng xuất khỏi trang cá nhân. Nhập mã PIN để vào lại.");
+  if(m?.classId&&get("classes",m.classId)){
+    lastClassTab[m.classId]="members";
+    tab="members";
+    location.hash="#/c/"+m.classId;
+  }else{
+    window.route();
+  }
+};
+
 window.editMember=id=>{if(guardMaint())return;const m=get("members",id);if(!m||guardClassLock(m.classId))return;
   if(!canEditMember(m))return toastErr("Chỉ chủ trang cá nhân hoặc Admin mới có quyền chỉnh sửa hồ sơ.");
-  const canChangePin=sessionStorage.getItem("pin_"+m.id)==="1"||isAdmin();
+  const isOwner=isMemberOwner(m),canChangePin=isOwner||isAdmin();
   sheet(`<h3 class="hand text-3xl mb-2">Sửa trang cá nhân</h3>${field("e1","Họ và tên")}
   <label class="block mb-3 text-sm font-bold">Ghi chú / trích dẫn<textarea id="e2" class="inp mt-1 font-normal" rows="4" placeholder="Quote: ...\nZalo: ...\nFacebook: ...\nSở thích: ..."></textarea></label>
   <label class="block mb-3 text-sm font-bold">Đổi ảnh đại diện<input id="e3" type="file" accept="image/*" class="inp mt-1"></label><button id="ok" type="button" class="btn w-full">Lưu</button>
@@ -2750,7 +2787,8 @@ window.editMember=id=>{if(guardMaint())return;const m=get("members",id);if(!m||g
     <label class="block mb-2 text-xs font-bold">Nhập lại mã PIN mới<input id="em-new-pin2" type="password" inputmode="numeric" maxlength="6" class="inp mt-1 font-normal" autocomplete="new-password"></label>
     <p id="em-pin-err" class="text-sm font-bold mb-2 hidden" style="color:var(--coral)"></p>
     <button id="em-pin-btn" type="button" class="btn ghost w-full text-sm">Đổi mã PIN</button>
-  </div>`:""}`);
+  </div>`:""}
+  ${isOwner?`<button type="button" class="btn ghost w-full mt-3 text-sm" style="border-color:var(--coral);color:var(--coral)" onclick="memberLogout('${esc(id)}')">Đăng xuất tài khoản cá nhân</button>`:""}`);
   $("#e1").value=m.name;document.getElementById("e2").value=m.quote||"";
   $("#ok").onclick=async()=>{const btn=$("#ok"),f=$("#e3").files[0],prev=btn.innerHTML;btn.disabled=true;btn.textContent="Đang lưu...";
     try{
@@ -3281,15 +3319,15 @@ function adminPage(){
     <b class="block mb-2.5">Cấu hình Hỗ Trợ & HDSD</b>
     <div class="flex items-center justify-between gap-2 mb-1">
       <label for="ad-support" class="text-xs font-bold">Nội dung Mục Hỗ Trợ (phía trên)</label>
-      <button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer" onclick="openInsertLink('ad-support')">Chèn link ẩn</button>
+      <button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer" onclick="openInsertLink('ad-support')">🔗 Chèn link ẩn</button>
     </div>
     <textarea id="ad-support" rows="4" class="inp mb-3 font-normal text-sm">${esc(cfg().supportText??DEFAULT_SUPPORT_TEXT)}</textarea>
     <div class="flex items-center justify-between gap-2 mb-1">
       <label for="ad-guide" class="text-xs font-bold">Nội dung Mục Hướng Dẫn Sử Dụng (phía dưới)</label>
-      <button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer" onclick="openInsertLink('ad-guide')">Chèn link ẩn</button>
+      <button type="button" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer" onclick="openInsertLink('ad-guide')">🔗 Chèn link ẩn</button>
     </div>
     <textarea id="ad-guide" rows="8" class="inp mb-2 font-normal text-sm">${esc(cfg().guideText??DEFAULT_GUIDE_TEXT)}</textarea>
-    <p class="text-[11px] opacity-70 mb-3">Mẹo: Gõ [nhấn vào đây](https://...) để tạo chữ xanh gạch dưới gắn link, hoặc bấm nút "Chèn link ẩn".</p>
+    <p class="text-[11px] opacity-70 mb-3">Mẹo: Gõ [nhấn vào đây](https://...) để tạo chữ xanh gạch dưới gắn link, hoặc bấm nút "🔗 Chèn link ẩn".</p>
     <div class="flex gap-2 flex-wrap">
       <button type="button" class="btn sun text-sm flex-1" onclick="saveHelpCfg(this)">Lưu Hỗ Trợ & HDSD</button>
       <button type="button" class="btn ghost text-sm" onclick="resetGuideCfg()">↺ Khôi phục HDSD mặc định</button>
