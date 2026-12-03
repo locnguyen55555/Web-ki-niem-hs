@@ -805,11 +805,30 @@ function renderMaintBanner(){
 const store=(k,v)=>{try{return v===undefined?JSON.parse(localStorage.getItem(k)||"null"):localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
 const sStore=(k,v)=>{try{return v===undefined?sessionStorage.getItem(k):sessionStorage.setItem(k,String(v))}catch{return null}};
 const CLASS_AUTH_TTL=12*60*60*1000;
+const newSessionVer=()=>uid()+"_"+Date.now().toString(36);
 const clearClassAuth=cid=>{try{localStorage.removeItem("in_"+cid)}catch{}};
 const saveClassAuth=(cid,code)=>store("in_"+cid,{code:String(code??"").trim(),exp:Date.now()+CLASS_AUTH_TTL});
-const isClassCreator=c=>!!(c&&!c.ownerMemberId&&c.devId&&c.devId===devId);
-const isClassOwnerMember=c=>!!(c&&c.ownerMemberId&&store("me_"+c.id)===c.ownerMemberId);
-const isClassPassAuthed=cid=>sStore("mod_"+cid)==="1";
+const isClassCreator=c=>!!(c&&!c.ownerMemberId&&!c.modVer&&c.devId&&c.devId===devId);
+const isClassOwnerMember=c=>{
+  if(!c||!c.ownerMemberId)return false;
+  if(store("me_"+c.id)!==c.ownerMemberId)return false;
+  const owner=get("members",c.ownerMemberId);
+  if(!owner)return false;
+  if(owner.pinVer)return isMemberOwner(owner);
+  return true;
+};
+const isClassPassAuthed=cid=>{
+  const c=get("classes",cid);
+  if(!c)return false;
+  const tok=sStore("mod_"+cid);
+  if(!tok)return false;
+  if(c.ownerMemberId){
+    const owner=get("members",c.ownerMemberId);
+    if(!owner)return false;
+    return owner.pinVer?tok===owner.pinVer:tok==="1";
+  }
+  return c.modVer?tok===c.modVer:tok==="1";
+};
 const canMod=cid=>{const c=get("classes",cid);return isAdmin()||isClassOwnerMember(c)||isClassPassAuthed(cid)||isClassCreator(c)};
 const isClassMember=cid=>{const mid=store("me_"+cid);const m=mid?get("members",mid):null;return!!(m&&m.classId===cid)};
 const isClassInsider=cid=>canMod(cid)||isClassMember(cid);
@@ -862,17 +881,22 @@ const getModPhotoDelCfg=()=>{
     windowHours
   };
 };
-const isMemberOwner=m=>!!m&&sessionStorage.getItem("pin_"+m.id)==="1";
+const isMemberOwner=m=>{
+  if(!m)return false;
+  const tok=sStore("pin_"+m.id);
+  if(!tok)return false;
+  return m.pinVer?tok===m.pinVer:tok==="1";
+};
 const canEditMember=m=>!!m&&(isAdmin()||isMemberOwner(m));
 const canMem=canEditMember;
 const getPhotoScope=p=>p?.memberId?"member":(p?.eventId?"youth":"group");
 const isPhotoUploader=p=>{
   if(!p)return false;
   const myMid=p.classId?store("me_"+p.classId):null;
-  if(p.memberId)return sessionStorage.getItem("pin_"+p.memberId)==="1";
+  if(p.memberId)return isMemberOwner(get("members",p.memberId));
   if(p.uploaderMemberId){
     if(myMid&&myMid===p.uploaderMemberId)return true;
-    if(sessionStorage.getItem("pin_"+p.uploaderMemberId)==="1")return true;
+    if(isMemberOwner(get("members",p.uploaderMemberId)))return true;
     return false;
   }
   return!!(p.devId&&devId&&p.devId===devId);
@@ -918,7 +942,7 @@ const checkModDeleteQuota=cid=>{
   }
   return{ok:true,limited:true,used:recent.length,maxCount,windowHours,remaining:maxCount-recent.length,recent};
 };
-const canViewLikers=m=>!!m&&(isAdmin()||sessionStorage.getItem("pin_"+m.id)==="1");
+const canViewLikers=m=>!!m&&(isAdmin()||isMemberOwner(m));
 const getActorMemberId=cid=>{
   const id1=cid?store("me_"+cid):null;
   if(id1&&get("members",id1))return id1;
@@ -955,9 +979,9 @@ const getTrashActorLabel=(cid,item=null)=>{
   const meMid=cid?store("me_"+cid):null;
   const actorMid=getActorMemberId(cid);
   const name=pick(
-    (item?.memberId&&sessionStorage.getItem("pin_"+item.memberId)==="1")?get("members",item.memberId)?.name:"",
+    (item?.memberId&&isMemberOwner(get("members",item.memberId)))?get("members",item.memberId)?.name:"",
     meMid?get("members",meMid)?.name:"",
-    (item?.uploaderMemberId&&sessionStorage.getItem("pin_"+item.uploaderMemberId)==="1")?get("members",item.uploaderMemberId)?.name:"",
+    (item?.uploaderMemberId&&isMemberOwner(get("members",item.uploaderMemberId)))?get("members",item.uploaderMemberId)?.name:"",
     actorMid?get("members",actorMid)?.name:""
   );
   return name?`${name} (Thành viên)`:"Thành viên";
@@ -971,6 +995,168 @@ const formatTrashBy=raw=>{
   if(m&&m[1].trim())return`${m[1].trim()} (Thành viên)`;
   return s;
 };
+const sessionUnsubs=new Map();
+function forceLogoutMember(mid,reason){
+  try{sessionStorage.removeItem("pin_"+mid)}catch{}
+  const m=get("members",mid);
+  if(m?.classId){
+    if(store("me_"+m.classId)===mid){
+      try{localStorage.removeItem("me_"+m.classId)}catch{}
+      try{localStorage.removeItem("mev_"+m.classId)}catch{}
+    }
+    const c=get("classes",m.classId);
+    if(c?.ownerMemberId===mid){
+      try{sessionStorage.removeItem("mod_"+m.classId)}catch{}
+    }
+  }
+  const unsub=sessionUnsubs.get("m:"+mid);
+  if(unsub){try{unsub()}catch{}sessionUnsubs.delete("m:"+mid)}
+  closeSheet();
+  toastErr(reason||"Mã PIN cá nhân đã được thay đổi ở thiết bị khác — Bạn đã bị đăng xuất.");
+  window.route();
+}
+function forceLogoutClassMod(cid,reason){
+  try{sessionStorage.removeItem("mod_"+cid)}catch{}
+  const unsub=sessionUnsubs.get("c:"+cid);
+  if(unsub){try{unsub()}catch{}sessionUnsubs.delete("c:"+cid)}
+  closeSheet();
+  toastErr(reason||"Mật khẩu quản lý lớp đã được thay đổi ở thiết bị khác — Bạn đã bị đăng xuất khỏi Quản lý lớp.");
+  window.route();
+}
+function syncSessionWatchers(){
+  if(!fdb||!fs||isAdmin()){
+    for(const unsub of sessionUnsubs.values()){try{unsub()}catch{}}
+    sessionUnsubs.clear();
+    return;
+  }
+  const want=new Set();
+  try{
+    for(let i=0;i<sessionStorage.length;i++){
+      const k=sessionStorage.key(i);
+      if(!k)continue;
+      if(k.startsWith("pin_")&&sessionStorage.getItem(k))want.add("m:"+k.slice(4));
+      else if(k.startsWith("mod_")&&sessionStorage.getItem(k))want.add("c:"+k.slice(4));
+    }
+  }catch{}
+  const hParts=location.hash.replace(/^#\/?/,"").split("/");
+  if(hParts[0]==="c"&&hParts[1]){
+    const cid=hParts[1],c=get("classes",cid);
+    if(c&&!c.trashed){
+      if(canMod(cid))want.add("c:"+cid);
+      if(c.ownerMemberId&&store("me_"+cid)===c.ownerMemberId)want.add("m:"+c.ownerMemberId);
+    }
+  }
+  for(const [k,unsub] of sessionUnsubs.entries()){
+    if(!want.has(k)){try{unsub()}catch{}sessionUnsubs.delete(k)}
+  }
+  for(const k of want){
+    if(sessionUnsubs.has(k))continue;
+    if(k.startsWith("m:")){
+      const mid=k.slice(2);
+      const unsub=fs.onSnapshot(fs.doc(fdb,"members",mid),snap=>{
+        if(!snap.exists()||snap.data()?.trashed){forceLogoutMember(mid,"Trang cá nhân không còn tồn tại.");return}
+        const fresh={id:snap.id,...snap.data()};
+        const idx=S.members.findIndex(x=>x.id===mid);
+        if(idx<0)S.members.push(fresh);else S.members[idx]=fresh;
+        if(isAdmin())return;
+        if(fresh.pinVer){
+          const tok=sStore("pin_"+mid);
+          const mev=fresh.classId?store("mev_"+fresh.classId):null;
+          if((tok&&tok!==fresh.pinVer)||(!tok&&fresh.classId&&store("me_"+fresh.classId)===mid&&mev!==fresh.pinVer)){
+            forceLogoutMember(mid);
+          }
+        }
+      },()=>{});
+      sessionUnsubs.set(k,unsub);
+    }else if(k.startsWith("c:")){
+      const cid=k.slice(2);
+      const unsub=fs.onSnapshot(fs.doc(fdb,"classes",cid),snap=>{
+        if(!snap.exists()||snap.data()?.trashed){forceLogoutClassMod(cid,"Lớp này không còn tồn tại.");return}
+        const fresh={id:snap.id,...snap.data()};
+        const idx=S.classes.findIndex(x=>x.id===cid);
+        if(idx<0)S.classes.push(fresh);else S.classes[idx]=fresh;
+        if(isAdmin())return;
+        if(!fresh.ownerMemberId&&fresh.modVer){
+          const tok=sStore("mod_"+cid);
+          if(tok!==fresh.modVer)forceLogoutClassMod(cid);
+        }else if(fresh.ownerMemberId){
+          const tok=sStore("mod_"+cid);
+          const owner=get("members",fresh.ownerMemberId);
+          if(tok&&owner&&owner.pinVer&&tok!==owner.pinVer){
+            forceLogoutClassMod(cid,"Mã PIN chủ lớp đã được thay đổi ở thiết bị khác — Bạn đã bị đăng xuất khỏi Quản lý lớp.");
+          }
+        }
+      },()=>{});
+      sessionUnsubs.set(k,unsub);
+    }
+  }
+}
+function pruneStaleLocalSessions(){
+  if(isAdmin())return;
+  try{
+    const lsKeys=[];
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k)lsKeys.push(k)}
+    for(const k of lsKeys){
+      if(k.startsWith("me_")){
+        const cid=k.slice(3),mid=store(k);
+        if(!mid)continue;
+        const m=get("members",mid);
+        if(!m||m.trashed||(m.pinVer&&store("mev_"+cid)!==m.pinVer&&!isMemberOwner(m))){
+          localStorage.removeItem(k);
+          localStorage.removeItem("mev_"+cid);
+        }
+      }
+    }
+    const ssKeys=[];
+    for(let i=0;i<sessionStorage.length;i++){const k=sessionStorage.key(i);if(k)ssKeys.push(k)}
+    for(const k of ssKeys){
+      if(k.startsWith("pin_")){
+        const mid=k.slice(4),m=get("members",mid);
+        if(!m||m.trashed||!isMemberOwner(m))sessionStorage.removeItem(k);
+      }else if(k.startsWith("mod_")){
+        const cid=k.slice(4),c=get("classes",cid);
+        if(!c||c.trashed||!isClassPassAuthed(cid))sessionStorage.removeItem(k);
+      }
+    }
+  }catch{}
+}
+async function assertMemberSessionFresh(mid){
+  if(isAdmin())return true;
+  if(fdb&&fs){
+    try{
+      const snap=await fs.getDoc(fs.doc(fdb,"members",mid));
+      if(!snap.exists()||snap.data()?.trashed){forceLogoutMember(mid,"Trang cá nhân không còn tồn tại.");return false}
+      const fresh={id:snap.id,...snap.data()};
+      const idx=S.members.findIndex(x=>x.id===mid);
+      if(idx<0)S.members.push(fresh);else S.members[idx]=fresh;
+      if(fresh.pinVer&&sStore("pin_"+mid)!==fresh.pinVer){forceLogoutMember(mid);return false}
+    }catch(e){console.warn("assertMemberSessionFresh:",e)}
+  }
+  if(!isMemberOwner(get("members",mid))){forceLogoutMember(mid);return false}
+  return true;
+}
+async function assertClassModSessionFresh(cid){
+  if(isAdmin())return true;
+  if(fdb&&fs){
+    try{
+      const snap=await fs.getDoc(fs.doc(fdb,"classes",cid));
+      if(!snap.exists()||snap.data()?.trashed){forceLogoutClassMod(cid,"Lớp này không còn tồn tại.");return false}
+      const fresh={id:snap.id,...snap.data()};
+      const idx=S.classes.findIndex(x=>x.id===cid);
+      if(idx<0)S.classes.push(fresh);else S.classes[idx]=fresh;
+      if(fresh.ownerMemberId){
+        const mSnap=await fs.getDoc(fs.doc(fdb,"members",fresh.ownerMemberId));
+        if(mSnap.exists()){
+          const fm={id:mSnap.id,...mSnap.data()};
+          const mi=S.members.findIndex(x=>x.id===fm.id);
+          if(mi<0)S.members.push(fm);else S.members[mi]=fm;
+        }
+      }
+    }catch(e){console.warn("assertClassModSessionFresh:",e)}
+  }
+  if(!canMod(cid)){forceLogoutClassMod(cid);return false}
+  return true;
+}
 const inClass=cid=>{
   if(isAdmin())return true;
   const saved=store("in_"+cid);
@@ -1195,7 +1381,8 @@ async function route(){
   applyHomeBg(!h[0]);
   renderMaintBanner();
   $$("[data-search]").forEach(searchBind);
-  const admBtn=$("#kyhelp-adm");if(admBtn)admBtn.style.display=isAdmin()?"grid":"none"}
+  const admBtn=$("#kyhelp-adm");if(admBtn)admBtn.style.display=isAdmin()?"grid":"none";
+  syncSessionWatchers()}
 addEventListener("hashchange",()=>window.route());
 
 /* ============ TRANG CHỦ ============ */
@@ -1832,6 +2019,7 @@ async function ups(files,cid,mid,eid=null){
   if(mid&&!canEditMember(get("members",mid)))return toastErr("Chỉ chủ trang cá nhân hoặc Admin mới có quyền tải ảnh lên album này.");
   files=[...(files||[])];
   if(!files.length)return;
+  if(mid&&!(await assertMemberSessionFresh(mid)))return;
   if(!mid&&!isClassInsider(cid))return toastErr("Chỉ thành viên hoặc quản lý lớp mới có quyền thực hiện.");
   if(!mid&&!inClass(cid))return enterCode(cid);
   if(ups._busy)return toast("Đang tải ảnh lên, vui lòng chờ lượt hiện tại hoàn tất.");
@@ -2233,6 +2421,7 @@ function confirmTransferClass(cid,target){
     if(okBtn.disabled)return;
     const prev=okBtn.innerHTML;okBtn.disabled=true;okBtn.textContent="Đang chuyển...";
     try{
+      if(!(await assertClassModSessionFresh(cid)))return;
       const prevOwnerId=c.ownerMemberId||"";
       c.ownerMemberId=target.id;
       await db.set("classes",c);
@@ -2259,6 +2448,23 @@ async function updateSecretRecord({btn,errEl,ids,isPin,rec,col,plainKey,hashKey,
   const showErr=msg=>{if(errEl){errEl.textContent=msg;errEl.classList.remove("hidden")}toastErr(msg)};
   const prev=btn.innerHTML;btn.disabled=true;btn.textContent="Đang cập nhật...";
   try{
+    if(fdb&&fs){
+      const snap=await fs.getDoc(fs.doc(fdb,col,rec.id));
+      if(!snap.exists()||snap.data()?.trashed){
+        if(col==="members")forceLogoutMember(rec.id,"Trang cá nhân không còn tồn tại.");
+        else forceLogoutClassMod(rec.id,"Lớp này không còn tồn tại.");
+        return;
+      }
+      const fresh={id:snap.id,...snap.data()};
+      for(const k of Object.keys(rec))if(!(k in fresh))delete rec[k];
+      Object.assign(rec,fresh);
+      const idx=S[col].findIndex(x=>x.id===rec.id);
+      if(idx<0)S[col].push(fresh);else S[col][idx]=fresh;
+      if(!isAdmin()){
+        if(col==="members"&&!isMemberOwner(rec)){forceLogoutMember(rec.id);return}
+        if(col==="classes"&&!canMod(rec.id)){forceLogoutClassMod(rec.id);return}
+      }
+    }
     const vals=ids.map(k=>($("#"+k)?.value||"").trim());
     const [oldVal,newVal,newVal2]=vals;
     if(!isAdmin()){
@@ -2269,9 +2475,48 @@ async function updateSecretRecord({btn,errEl,ids,isPin,rec,col,plainKey,hashKey,
     if(isPin&&!/^\d{4,6}$/.test(newVal))return showErr("Mã PIN mới phải gồm 4 đến 6 chữ số.");
     if(!isPin&&newVal.length<4)return showErr("Mật khẩu mới phải có ít nhất 4 ký tự.");
     if(newVal!==newVal2)return showErr(isPin?"Mã PIN nhập lại không khớp.":"Mật khẩu mới nhập lại không khớp.");
+    const nextVer=newSessionVer();
+    const prevPinVer=rec.pinVer,prevModVer=rec.modVer,prevHash=rec[hashKey],prevPlain=rec[plainKey],hadPlain=plainKey in rec;
+    let touchedPin=false,prevPinTok=null,touchedMev=false,prevMevTok=null,touchedMod=false,prevModTok=null;
+    if(col==="members"){
+      rec.pinVer=nextVer;
+      if(!isAdmin()||sStore("pin_"+rec.id)){
+        touchedPin=true;prevPinTok=sStore("pin_"+rec.id);
+        sStore("pin_"+rec.id,nextVer);
+        if(rec.classId&&store("me_"+rec.classId)===rec.id){
+          touchedMev=true;prevMevTok=store("mev_"+rec.classId);
+          store("mev_"+rec.classId,nextVer);
+        }
+        if(rec.classId&&get("classes",rec.classId)?.ownerMemberId===rec.id){
+          touchedMod=true;prevModTok=sStore("mod_"+rec.classId);
+          sStore("mod_"+rec.classId,nextVer);
+        }
+      }
+    }else if(col==="classes"){
+      rec.modVer=nextVer;
+      if(!isAdmin()||sStore("mod_"+rec.id)){
+        touchedMod=true;prevModTok=sStore("mod_"+rec.id);
+        sStore("mod_"+rec.id,nextVer);
+      }
+    }
     rec[hashKey]=await sha(newVal);
     delete rec[plainKey];
-    await db.set(col,rec);
+    try{
+      await db.set(col,rec);
+    }catch(saveErr){
+      if(prevPinVer===undefined)delete rec.pinVer;else rec.pinVer=prevPinVer;
+      if(prevModVer===undefined)delete rec.modVer;else rec.modVer=prevModVer;
+      rec[hashKey]=prevHash;
+      if(hadPlain)rec[plainKey]=prevPlain;
+      if(touchedPin){if(prevPinTok)sStore("pin_"+rec.id,prevPinTok);else try{sessionStorage.removeItem("pin_"+rec.id)}catch{}}
+      if(touchedMev){if(prevMevTok!==null)store("mev_"+rec.classId,prevMevTok);else try{localStorage.removeItem("mev_"+rec.classId)}catch{}}
+      if(touchedMod){
+        const cidRoll=col==="classes"?rec.id:rec.classId;
+        if(cidRoll){if(prevModTok)sStore("mod_"+cidRoll,prevModTok);else try{sessionStorage.removeItem("mod_"+cidRoll)}catch{}}
+      }
+      throw saveErr;
+    }
+    syncSessionWatchers();
     ids.forEach(k=>{const el=$("#"+k);if(el)el.value=""});
     toast(okMsg);
   }catch(e){showErr(e?.message||"Không thể cập nhật.")}
@@ -2304,8 +2549,14 @@ function ClassManagementModal(cid){
           ?((owner.pin&&owner.pin===pw)||(owner.pinHash&&owner.pinHash===await sha(pw)))
           :((c.pass&&c.pass===pw)||(c.passHash&&c.passHash===await sha(pw)));
         if(!match){if(errEl){errEl.textContent=byOwnerPin?"Sai mã PIN cá nhân.":"Sai mật khẩu quản lý lớp.";errEl.classList.remove("hidden")}return}
-        if(byOwnerPin){store("me_"+cid,owner.id);sStore("pin_"+owner.id,"1")}
-        sStore("mod_"+cid,"1");
+        if(byOwnerPin){
+          const ver=owner.pinVer||"1";
+          store("me_"+cid,owner.id);store("mev_"+cid,ver);
+          sStore("pin_"+owner.id,ver);sStore("mod_"+cid,ver);
+        }else{
+          sStore("mod_"+cid,c.modVer||"1");
+        }
+        syncSessionWatchers();
         await route();
         ClassManagementModal(cid);
       }catch(e){
@@ -2403,6 +2654,7 @@ function ClassManagementModal(cid){
     const prev=svBtn.innerHTML;
     svBtn.disabled=true;svBtn.textContent="Đang kiểm tra...";
     try{
+      if(!(await assertClassModSessionFresh(cid)))return;
       const name=($("#ee-name")?.value||"").trim();
       const year=($("#ee-year")?.value||"").trim();
       const note=($("#ee-note")?.value||"").trim();
@@ -2428,7 +2680,7 @@ function ClassManagementModal(cid){
     btn:$("#cm-pw-btn"),errEl:$("#cm-pw-err"),ids:["cm-old-pw","cm-new-pw","cm-new-pw2"],
     isPin:byOwner,rec:byOwner?ownerObj:c,col:byOwner?"members":"classes",
     plainKey:byOwner?"pin":"pass",hashKey:byOwner?"pinHash":"passHash",
-    okMsg:byOwner?"Đã đổi mã PIN thành công":"Đã đổi mật khẩu quản lý lớp"
+    okMsg:byOwner?"Đã đổi mã PIN thành công — Các thiết bị khác đã bị đăng xuất ✔":"Đã đổi mật khẩu quản lý lớp — Các thiết bị khác đã bị đăng xuất ✔"
   }));
 
   $("#cm-transfer-btn")?.addEventListener("click",()=>{
@@ -2455,7 +2707,7 @@ function ClassManagementModal(cid){
   $("#dc")?.addEventListener("click",()=>{
     const ms=by("members","classId",cid);
     if(ms.length===0){
-      confirmDel(c.name,async()=>{await purgeClass(cid);location.hash="#/s/"+c.schoolId});
+      confirmDel(c.name,async()=>{if(!(await assertClassModSessionFresh(cid)))return false;await purgeClass(cid);location.hash="#/s/"+c.schoolId});
       return;
     }
     sheet(`<h3 class="hand text-3xl mb-2">Gửi yêu cầu xóa lớp ${esc(c.name)}</h3>
@@ -2471,6 +2723,7 @@ function ClassManagementModal(cid){
       if(okBtn.disabled)return;
       const prev=okBtn.innerHTML;okBtn.disabled=true;okBtn.textContent="Đang gửi...";
       try{
+        if(!(await assertClassModSessionFresh(cid)))return;
         c.deleteReq={status:"pending",createdAt:Date.now(),votes:{}};
         await db.set("classes",c);
         closeSheet();
@@ -2484,7 +2737,7 @@ function ClassManagementModal(cid){
   });
 }
 window.manage=cid=>ClassManagementModal(cid);
-window.regen=async cid=>{if(guardMaint()||guardClassLock(cid))return;const c=get("classes",cid);let n;do n=String(Math.floor(Math.random()*1e5)).padStart(5,"0");while(S.classes.some(x=>x.code===n));c.code=n;await db.set("classes",c);clearClassAuth(cid);$("#class-auth-badge")?.classList.add("hidden");toast("Đã tạo mã lớp mới ✔");ClassManagementModal(cid)};
+window.regen=async cid=>{if(guardMaint()||guardClassLock(cid))return;if(!(await assertClassModSessionFresh(cid)))return;const c=get("classes",cid);let n;do n=String(Math.floor(Math.random()*1e5)).padStart(5,"0");while(S.classes.some(x=>x.code===n));c.code=n;await db.set("classes",c);clearClassAuth(cid);$("#class-auth-badge")?.classList.add("hidden");toast("Đã tạo mã lớp mới ✔");ClassManagementModal(cid)};
 
 function openDeleteVoteModal(cid,mid){
   if(guardMaint()||guardClassLock(cid))return;
@@ -2620,9 +2873,11 @@ window.newMember=(cid,prefill="")=>{
       if(f)av=await uploadImage(f,{crop:false,btn:okBtn,loadingText:"Đang tải ảnh đại diện..."});
       okBtn.disabled=true;okBtn.textContent="Đang lưu hồ sơ...";
       const mq=(modalBox.querySelector("#mq")?.value||"").trim();
-      const m={id:uid(),classId:cid,name,quote:mq,pinHash:await sha(pin),avatar:av,devId,fp,createdAt:Date.now()};
+      const pinVer=newSessionVer();
+      const m={id:uid(),classId:cid,name,quote:mq,pinHash:await sha(pin),pinVer,avatar:av,devId,fp,createdAt:Date.now()};
       await db.set("members",m);
-      store("me_"+cid,m.id);sStore("pin_"+m.id,"1");
+      store("me_"+cid,m.id);store("mev_"+cid,pinVer);sStore("pin_"+m.id,pinVer);
+      syncSessionWatchers();
       closeSheet();location.hash="#/m/"+m.id;
     }catch(e){showErr(e?.message||"Có lỗi xảy ra khi tạo trang cá nhân.")}
     finally{if(okBtn.isConnected){okBtn.disabled=false;okBtn.innerHTML=prev}}}};
@@ -2742,7 +2997,11 @@ window.pinLogin=id=>{
       if(ok){
         lpin._pinOk?.();
         await new Promise(r=>setTimeout(r,900));
-        sStore("pin_"+id,"1");store("me_"+m.classId,id);closeSheet();route();
+        const ver=m.pinVer||"1";
+        sStore("pin_"+id,ver);store("me_"+m.classId,id);store("mev_"+m.classId,ver);
+        if(get("classes",m.classId)?.ownerMemberId===id)sStore("mod_"+m.classId,ver);
+        syncSessionWatchers();
+        closeSheet();route();
       }else{lpin._pinBad?.();toastErr("PIN không đúng")}
     }catch(e){lpin._pinBad?.();toastErr(e?.message||"Lỗi kiểm tra PIN")}
   };
@@ -2756,12 +3015,14 @@ window.memberLogout=id=>{
   if(m?.classId){
     if(store("me_"+m.classId)===id){
       try{localStorage.removeItem("me_"+m.classId)}catch{}
+      try{localStorage.removeItem("mev_"+m.classId)}catch{}
     }
     const c=get("classes",m.classId);
     if(c?.ownerMemberId===id){
       try{sessionStorage.removeItem("mod_"+m.classId)}catch{}
     }
   }
+  syncSessionWatchers();
   closeSheet();
   toast("Đã đăng xuất khỏi trang cá nhân. Nhập mã PIN để vào lại.");
   if(m?.classId&&get("classes",m.classId)){
@@ -2792,6 +3053,7 @@ window.editMember=id=>{if(guardMaint())return;const m=get("members",id);if(!m||g
   $("#e1").value=m.name;document.getElementById("e2").value=m.quote||"";
   $("#ok").onclick=async()=>{const btn=$("#ok"),f=$("#e3").files[0],prev=btn.innerHTML;btn.disabled=true;btn.textContent="Đang lưu...";
     try{
+      if(!(await assertMemberSessionFresh(id)))return;
       let nextAv=m.avatar||"";if(f)nextAv=await uploadImage(f,{crop:false,btn,loadingText:"Đang tải ảnh đại diện..."});
       btn.disabled=true;btn.textContent="Đang lưu hồ sơ...";
       m.avatar=nextAv;m.name=v("e1")||m.name;m.quote=document.getElementById("e2")?.value??m.quote;
@@ -2800,7 +3062,7 @@ window.editMember=id=>{if(guardMaint())return;const m=get("members",id);if(!m||g
     finally{if(btn.isConnected){btn.disabled=false;btn.innerHTML=prev}}};
   $("#em-pin-btn")?.addEventListener("click",()=>updateSecretRecord({
     btn:$("#em-pin-btn"),errEl:$("#em-pin-err"),ids:["em-old-pin","em-new-pin","em-new-pin2"],
-    isPin:true,rec:m,col:"members",plainKey:"pin",hashKey:"pinHash",okMsg:"Đã đổi mã PIN cá nhân ✔"
+    isPin:true,rec:m,col:"members",plainKey:"pin",hashKey:"pinHash",okMsg:"Đã đổi mã PIN cá nhân — Các thiết bị khác đã bị đăng xuất ✔"
   }));};
 
 /* ============ HỖ TRỢ & HDSD ============ */
@@ -4012,6 +4274,8 @@ window.route=async function(){
 
 /* ============ KHỞI ĐỘNG ============ */
 await db.load();
+pruneStaleLocalSessions();
+syncSessionWatchers();
 syncTracksUI();
 applyFavicon();
 renderHelpWidget();
